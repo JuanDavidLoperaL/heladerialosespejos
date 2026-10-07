@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Entrenamiento</title>
+</head>
+<body>
+
+<div class="payroll-header">
+    <h1>🎓 Entrenamiento por Categoría</h1>
+</div>
+
+<div class="fly-container">
+    <div class="fly-card">
+        <h2 class="section-title">Selecciona una categoría</h2>
+        <p class="field-hint">
+            Aquí subes el video de entrenamiento y escribes el examen (85% mínimo para aprobar) de cada categoría del menú.
+            Las categorías sin video todavía aparecen como "Próximamente" en Cómo Hacerlo → Preparar Productos.
+        </p>
+
+        <div class="form-group">
+            <select id="tm-category-select">
+                <option value="">Cargando categorías...</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="fly-card tm-wide" id="tm-progress-card">
+        <h2 class="section-title">📊 Progreso del equipo</h2>
+        <p class="field-hint">
+            Quién ya aprobó cada categoría y a quién le falta. Solo se cuentan las categorías que ya tienen video y preguntas cargadas.
+        </p>
+        <div id="tm-progress-wrap">
+            <p class="field-hint">Cargando progreso...</p>
+        </div>
+    </div>
+
+    <div class="fly-card tm-wide" id="tm-content-card" style="display:none;">
+
+        <h2 class="section-title">🎬 Videos</h2>
+        <p class="field-hint">
+            Una categoría puede tener varios videos (ej: uno por producto o por paso). El examen es sobre todos juntos:
+            la colaboradora debe ver el 100% de <strong>cada uno</strong> antes de poder presentarlo.
+        </p>
+
+        <div id="tm-videos-list"></div>
+
+        <div class="tm-add-video-box">
+            <div class="form-group">
+                <label>Nombre del video</label>
+                <input type="text" id="tm-video-label-input" placeholder="Ej: Preparar una bola de helado">
+            </div>
+            <div class="form-group">
+                <label>Archivo de video</label>
+                <input type="file" id="tm-video-input" accept="video/*">
+                <span class="field-hint">Formato MP4 recomendado. Los videos pesan bastante — la subida puede tardar varios minutos según tu internet.</span>
+            </div>
+            <button class="btn-primary" id="tm-upload-video-btn">⬆️ Agregar video</button>
+        </div>
+
+        <hr class="tm-divider">
+
+        <div class="tm-questions-header">
+            <h2 class="section-title">📝 Preguntas del examen</h2>
+            <button class="btn-secondary" id="tm-draft-questions-btn" style="display:none;">💡 Usar preguntas sugeridas</button>
+        </div>
+
+        <div class="tm-draft-warning" id="tm-draft-warning" style="display:none;">
+            ⚠️ Estas preguntas son un <strong>borrador genérico</strong> (no se generaron a partir del contenido real del video, solo buenas prácticas generales). Revísalas, corrígelas y ajústalas antes de guardar.
+        </div>
+
+        <div id="tm-questions-list"></div>
+
+        <button class="btn-secondary" id="tm-add-question-btn">➕ Agregar pregunta</button>
+
+        <div class="tm-actions">
+            <button class="btn-primary" id="tm-save-questions-btn">💾 Guardar preguntas</button>
+            <a id="tm-preview-link" href="#" target="_blank" class="btn-secondary tm-link-btn">👀 Vista previa</a>
+        </div>
+
+    </div>
+</div>
+
+<div id="tm-toast" class="fly-toast"></div>
+
+<div id="tm-status-modal" class="fly-status-overlay" style="display:none;">
+    <div class="fly-status-popup">
+        <div class="fly-status-icon" id="tm-status-icon">⏳</div>
+        <p id="tm-status-text">Subiendo...</p>
+        <div class="tm-upload-progress" id="tm-upload-progress" style="display:none;">
+            <div class="tm-upload-progress-track">
+                <div class="tm-upload-progress-fill" id="tm-upload-progress-fill"></div>
+            </div>
+            <p class="tm-upload-progress-pct" id="tm-upload-progress-pct">0%</p>
+        </div>
+        <button class="fly-status-close" id="tm-status-close-btn" style="display:none;">Cerrar</button>
+    </div>
+</div>
+
+</body>
+</html>

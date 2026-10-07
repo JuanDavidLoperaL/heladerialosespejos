@@ -1,0 +1,277 @@
+/* =============================================
+   TRAINING MANAGEMENT CSS
+   Paleta: #194073 azul | #F27127 naranja
+   Reutiliza .fly-container / .fly-card / .fly-toast / .fly-status-* (flyerManagement.css)
+   y .btn-primary / .btn-secondary (payrollManagement.css)
+   ============================================= */
+
+.tm-wide {
+    max-width: 720px;
+}
+
+.tm-upload-progress {
+    margin: 4px 0 20px;
+}
+
+.tm-upload-progress-track {
+    background: #eee;
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+}
+
+.tm-upload-progress-fill {
+    background: #F27127;
+    height: 100%;
+    width: 0%;
+    transition: width 0.2s ease;
+}
+
+.tm-upload-progress-pct {
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    color: #194073;
+}
+
+.form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d0d0d0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+}
+
+.tm-video-preview {
+    margin: 12px 0 16px;
+    background: #f9fafb;
+    border: 1px dashed #d0d0d0;
+    border-radius: 10px;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+
+.tm-video-item {
+    background: #f9fafb;
+    border: 1px solid #e8ecf0;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.tm-video-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.tm-video-item-label {
+    font-weight: bold;
+    color: #194073;
+    font-size: 14px;
+}
+
+.tm-video-item video {
+    max-width: 100%;
+    max-height: 280px;
+    border-radius: 8px;
+    display: block;
+}
+
+.tm-no-videos {
+    color: #999;
+    font-size: 14px;
+    margin-bottom: 16px;
+}
+
+.tm-add-video-box {
+    background: #eef4fb;
+    border: 1px solid #cfe0f2;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.tm-add-video-box .form-group {
+    margin-bottom: 12px;
+}
+
+.tm-add-video-box input[type="text"] {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.tm-divider {
+    border: none;
+    border-top: 1px solid #e8ecf0;
+    margin: 24px 0;
+}
+
+.tm-questions-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.tm-draft-warning {
+    background: #fff8e1;
+    border: 1px solid #ffe082;
+    border-left: 4px solid #f9a825;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #333;
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+.tm-question-card {
+    background: #f9fafb;
+    border: 1px solid #e8ecf0;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+}
+
+.tm-question-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.tm-question-card-header strong {
+    color: #194073;
+    font-size: 13px;
+}
+
+.tm-remove-question-btn {
+    background: none;
+    border: none;
+    color: #c62828;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.tm-question-text-input {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+    margin-bottom: 10px;
+}
+
+.tm-option-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.tm-option-row input[type="text"] {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.tm-option-row input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.tm-option-hint {
+    font-size: 11px;
+    color: #999;
+    margin-top: 4px;
+}
+
+.tm-actions {
+    margin-top: 20px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.tm-link-btn {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (max-width: 680px) {
+    .fly-container { padding: 12px; }
+    .tm-wide { max-width: 100%; }
+}
+
+/* ── Progreso del equipo ── */
+.tm-progress-scroll {
+    overflow-x: auto;
+}
+
+.tm-progress-table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 480px;
+    font-size: 13px;
+}
+
+.tm-progress-table th,
+.tm-progress-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e8ecf0;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.tm-progress-table th {
+    color: #194073;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.tm-progress-table td:first-child,
+.tm-progress-table th:first-child {
+    text-align: left;
+    position: sticky;
+    left: 0;
+    background: white;
+}
+
+.tm-progress-table tbody tr:hover td {
+    background: #f9fafb;
+}
+
+.tm-progress-table tbody tr:hover td:first-child {
+    background: #f0f4f8;
+}
+
+.tm-progress-email {
+    font-weight: bold;
+    color: #333;
+}
+
+.tm-progress-total {
+    font-weight: bold;
+    color: #194073;
+}

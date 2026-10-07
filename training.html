@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Entrenamiento - Los Espejos Heladería</title>
+    <link rel="stylesheet" href="css/training.css?v=1.1.22">
+</head>
+<body>
+
+    <header class="tr-header">
+        <button class="tr-back-btn" id="tr-back-btn" aria-label="Volver">←</button>
+        <div class="tr-header-title">
+            <div class="tr-header-eyebrow">Entrenamiento</div>
+            <h1 id="tr-category-title">Cargando...</h1>
+        </div>
+    </header>
+
+    <main class="tr-main" id="tr-main">
+
+        <!-- Estado de carga / error -->
+        <div class="tr-state" id="tr-loading-state">
+            <p>Cargando contenido de entrenamiento...</p>
+        </div>
+
+        <div class="tr-state" id="tr-error-state" style="display:none;">
+            <p>😕 Esta categoría todavía no tiene contenido de entrenamiento.</p>
+            <button class="tr-btn tr-btn-secondary" id="tr-error-back-btn">Volver</button>
+        </div>
+
+        <!-- Vista de video -->
+        <section class="tr-video-view" id="tr-video-view" style="display:none;">
+
+            <div class="tr-banner tr-banner-info" id="tr-passed-banner" style="display:none;">
+                ✅ Ya aprobaste esta categoría (mejor nota: <span id="tr-best-score"></span>%). Puedes ver el video y repetir el examen cuando quieras para repasar.
+            </div>
+
+            <div class="tr-banner tr-banner-warning" id="tr-rewatch-banner" style="display:none;">
+                🔁 Para volver a presentar el examen debes ver el video completo otra vez.
+            </div>
+
+            <div id="tr-videos-list"></div>
+
+            <div class="tr-video-status" id="tr-video-status">
+                <span id="tr-video-status-icon">▶️</span>
+                <span id="tr-video-status-text">Mira todos los videos completos para poder presentar el examen.</span>
+            </div>
+
+            <button class="tr-btn tr-btn-primary tr-btn-block" id="tr-start-exam-btn" disabled>
+                🔒 Ver el video completo para desbloquear el examen
+            </button>
+        </section>
+
+        <!-- Vista de examen -->
+        <section class="tr-exam-view" id="tr-exam-view" style="display:none;">
+            <div class="tr-exam-progress">
+                <div class="tr-exam-progress-bar" id="tr-exam-progress-bar"></div>
+            </div>
+            <p class="tr-exam-counter" id="tr-exam-counter"></p>
+
+            <div class="tr-question" id="tr-question-text"></div>
+            <div class="tr-options" id="tr-options"></div>
+
+            <div class="tr-exam-nav">
+                <button class="tr-btn tr-btn-secondary" id="tr-exam-prev-btn">Anterior</button>
+                <button class="tr-btn tr-btn-primary" id="tr-exam-next-btn">Siguiente</button>
+            </div>
+        </section>
+
+        <!-- Vista de resultado -->
+        <section class="tr-result-view" id="tr-result-view" style="display:none;">
+            <div class="tr-result-icon" id="tr-result-icon"></div>
+            <h2 class="tr-result-title" id="tr-result-title"></h2>
+            <p class="tr-result-score" id="tr-result-score"></p>
+            <p class="tr-result-message" id="tr-result-message"></p>
+            <button class="tr-btn tr-btn-primary tr-btn-block" id="tr-result-btn"></button>
+        </section>
+
+    </main>
+
+    <script type="module" src="js/trainingPage.js?v=1.1.22"></script>
+</body>
+</html>

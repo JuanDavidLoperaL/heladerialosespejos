@@ -1,0 +1,302 @@
+/* =============================================
+   ENTRENAMIENTO (video + examen) — mobile-first
+   Paleta: #194073 azul | #F27127 naranja
+   ============================================= */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f5f5;
+    color: #333;
+    padding-bottom: 32px;
+}
+
+/* ── Header ── */
+.tr-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #194073;
+    color: white;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.tr-back-btn {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: white;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 10px;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.tr-header-eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.8;
+}
+
+.tr-header-title h1 {
+    font-size: 17px;
+    font-weight: bold;
+}
+
+/* ── Main / estados ── */
+.tr-main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+.tr-state {
+    text-align: center;
+    padding: 60px 16px;
+    color: #666;
+}
+
+.tr-state p {
+    margin-bottom: 16px;
+    font-size: 15px;
+}
+
+/* ── Banners ── */
+.tr-banner {
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+}
+
+.tr-banner-info {
+    background: #e6f4ea;
+    color: #1e7e34;
+    border: 1px solid #b7e1c3;
+}
+
+.tr-banner-warning {
+    background: #fff8e1;
+    color: #8a6100;
+    border: 1px solid #ffe082;
+}
+
+/* ── Video ── */
+.tr-video-block {
+    margin-bottom: 20px;
+}
+
+.tr-video-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.tr-video-block-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #194073;
+}
+
+.tr-video-block-status {
+    font-size: 12px;
+    font-weight: bold;
+    color: #999;
+    white-space: nowrap;
+}
+
+.tr-video-block-status.watched {
+    color: #1e7e34;
+}
+
+.tr-video-wrap {
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+}
+
+.tr-video-wrap video {
+    display: block;
+    width: 100%;
+    max-height: 80vh;
+}
+
+.tr-video-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #555;
+    padding: 10px 2px;
+}
+
+/* ── Botones ── */
+.tr-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 13px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+}
+
+.tr-btn-block {
+    width: 100%;
+}
+
+.tr-btn-primary {
+    background: #F27127;
+    color: white;
+}
+
+.tr-btn-primary:hover { background: #d4601f; }
+
+.tr-btn-primary:disabled {
+    background: #ccc;
+    color: #888;
+    cursor: not-allowed;
+}
+
+.tr-btn-secondary {
+    background: #194073;
+    color: white;
+}
+
+.tr-btn-secondary:hover { background: #122d52; }
+
+/* ── Examen ── */
+.tr-exam-progress {
+    background: #e0e0e0;
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.tr-exam-progress-bar {
+    background: #F27127;
+    height: 100%;
+    width: 0%;
+    transition: width 0.25s ease;
+}
+
+.tr-exam-counter {
+    font-size: 12px;
+    color: #999;
+    font-weight: bold;
+    margin-bottom: 16px;
+}
+
+.tr-question {
+    font-size: 17px;
+    font-weight: bold;
+    color: #194073;
+    margin-bottom: 16px;
+    line-height: 1.4;
+}
+
+.tr-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.tr-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.tr-option:active {
+    background: #f0f0f0;
+}
+
+.tr-option.selected {
+    border-color: #F27127;
+    background: #fff4ec;
+}
+
+.tr-option-letter {
+    min-width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #194073;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.tr-option.selected .tr-option-letter {
+    background: #F27127;
+}
+
+.tr-exam-nav {
+    display: flex;
+    gap: 10px;
+}
+
+.tr-exam-nav .tr-btn {
+    flex: 1;
+}
+
+/* ── Resultado ── */
+.tr-result-view {
+    text-align: center;
+    padding: 24px 8px;
+}
+
+.tr-result-icon {
+    font-size: 56px;
+    margin-bottom: 12px;
+}
+
+.tr-result-title {
+    font-size: 22px;
+    color: #194073;
+    margin-bottom: 8px;
+}
+
+.tr-result-score {
+    font-size: 32px;
+    font-weight: bold;
+    color: #F27127;
+    margin-bottom: 12px;
+}
+
+.tr-result-message {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+@media (min-width: 480px) {
+    .tr-main { padding: 24px 16px; }
+}
