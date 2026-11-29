@@ -17,6 +17,12 @@ const btnReglamento          = document.getElementById('btn-reglamento');
 const btnFlyer               = document.getElementById('btn-flyer');
 const btnEquipo              = document.getElementById('btn-equipo');
 const btnRifa                = document.getElementById('btn-rifa');
+const btnPos                 = document.getElementById('btn-pos');
+
+// Punto de venta (POS) del punto principal: sitio aparte (repo privado heladeria-pos, Firebase
+// Hosting). Lo abren la caja (manager, reporter) y los admin; las tablets entran directo allá.
+const POS_URL = 'https://heladerialosespejos-pos.web.app/caja';
+const POS_ROLES = ['admin', 'manager', 'reporter'];
 
 // ── Rol del usuario (lista del personal, ver staffAccess.js) ──────────────────
 let currentEntry = null;   // { role, defaultPunto } del usuario con sesión
@@ -120,7 +126,8 @@ onAuthStateChanged(auth, async (user) => {
     const entry = user.isAnonymous ? null : await loadStaffEntry(db, user.email);
 
     // Sin entrada en la lista del personal (o con rol "none") no hay acceso al panel.
-    if (!entry || entry.role === 'none') {
+    // "pos" es la cuenta de una tablet del punto principal: solo entra al POS.
+    if (!entry || entry.role === 'none' || entry.role === 'pos') {
         await signOut(auth);
         window.location.href = 'login.html?noAccess=1';
         return;
@@ -165,6 +172,7 @@ function configureMenuByRole(role) {
     Object.entries(PAGE_BUTTONS).forEach(([page, btn]) => {
         btn.style.display = canAccess(role, page) ? 'block' : 'none';
     });
+    btnPos.style.display = POS_ROLES.includes(role) ? 'block' : 'none';
 }
 
 function firstAccessiblePage(role) {
@@ -217,6 +225,11 @@ btnFlyer.addEventListener('click', () => {
 btnEquipo.addEventListener('click', () => {
     loadPage('equipo');
     setActive(btnEquipo);
+});
+
+// No carga una página aquí: abre el POS en otra pestaña (allá se inicia sesión con la misma cuenta).
+btnPos.addEventListener('click', () => {
+    window.open(POS_URL, '_blank', 'noopener');
 });
 
 btnRifa.addEventListener('click', () => {
