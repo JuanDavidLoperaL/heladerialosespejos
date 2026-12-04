@@ -462,6 +462,69 @@ async function renderVentas(id) {
     renderCalendar(sales, moneyOf);
 }
 
+// Escala "redonda" para el eje Y: paso de 1, 2, 2,5 o 5 × 10^n, con hasta
+// `divisions` divisiones y el tope justo encima del día más alto.
+function niceScale(top, divisions) {
+    const pow = Math.pow(10, Math.floor(Math.log10(top / divisions)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * pow).find(s => Math.ceil(top / s) <= divisions) ?? 10 * pow;
+    return { max: Math.ceil(top / step) * step, step };
+}
+function axisMoney(v) {
+    if (v === 0) return "$0";
+    if (v >= 1e6) return "$" + (v / 1e6).toLocaleString("es-CO", { maximumFractionDigits: 2 }) + " M";
+    if (v >= 1e3) return "$" + (v / 1e3).toLocaleString("es-CO", { maximumFractionDigits: 1 }) + "k";
+    return fmt(v);
+}
+
+// ── Recuadro con los valores de una columna (mouse o toque en el celular) ──
+let dayBuckets = [];
+function hideTip() {
+    $("av2-tip").hidden = true;
+    root.querySelectorAll("#av2-bars > div.on").forEach(el => el.classList.remove("on"));
+}
+function showTip(col) {
+    const b = dayBuckets[Number(col.dataset.i)];
+    if (!b) return;
+    const tip = $("av2-tip");
+    const label = state.method ? ` (${state.method.toLowerCase()})` : "";
+    const row = (color, name, v) => `<div><span><i style="background:${color}"></i>${name}</span><span>${fmt(v)}</span></div>`;
+    tip.innerHTML = `<strong>${escapeHtml(b.title)}${label}</strong>` + (b.has
+        ? (b.usePri ? row("#F27127", "Punto principal", b.pri) : "")
+          + (b.useDom ? row("#194073", "Domicilio", b.dom) : "")
+          + (b.usePri && b.useDom ? `<div class="tot"><span>Total</span><span>${fmt(b.pri + b.dom)}</span></div>` : "")
+        : `<div class="none">Sin Reporte financiero todavía</div>`);
+    root.querySelectorAll("#av2-bars > div.on").forEach(el => el.classList.remove("on"));
+    col.classList.add("on");
+    tip.hidden = false;
+    // Encima de la columna, sin salirse de la gráfica. Si no cabe arriba
+    // (columna muy alta), al lado de la columna para no tapar las barras.
+    const plot = $("av2-plot");
+    const stackTop = col.offsetTop + col.offsetHeight - (col.firstElementChild.offsetHeight + col.lastElementChild.offsetHeight);
+    const w = tip.offsetWidth, h = tip.offsetHeight, gap = 8;
+    const center = col.offsetLeft + col.offsetWidth / 2;
+    let left, top;
+    if (stackTop >= h + gap) {
+        left = Math.min(Math.max(center - w / 2, 0), plot.clientWidth - w);
+        top = stackTop - h - gap;
+    } else {
+        const right = col.offsetLeft + col.offsetWidth + gap;
+        left = right + w <= plot.clientWidth ? right : Math.max(col.offsetLeft - gap - w, 0);
+        top = 0;
+    }
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+}
+$("av2-bars").addEventListener("mouseover", e => { const col = e.target.closest("#av2-bars > div"); if (col) showTip(col); });
+$("av2-bars").addEventListener("mouseleave", hideTip);
+$("av2-bars").addEventListener("click", e => {
+    const col = e.target.closest("#av2-bars > div");
+    if (!col) return hideTip();
+    if (col.classList.contains("on") && !$("av2-tip").hidden && e.pointerType !== "mouse") hideTip(); else showTip(col);
+});
+// En el celular, tocar fuera de la gráfica cierra el recuadro (en `root`, que
+// se va con la página al cambiar de sección).
+root.addEventListener("click", e => { if (!$("av2-tip").hidden && !e.target.closest("#av2-bars")) hideTip(); });
+
 function renderDayBars(sales, money, usePri, useDom) {
     const { from, to } = state;
     const end = to > TODAY ? TODAY : to;
@@ -469,7 +532,7 @@ function renderDayBars(sales, money, usePri, useDom) {
     const buckets = [];
     if (byMonth) {
         monthsBetween(from, end).forEach(ym => {
-            const b = { key: ym, pri: 0, dom: 0, label: MESES[Number(ym.slice(5)) - 1], hol: false,
+            const b = { key: ym, pri: 0, dom: 0, label: MESES[Number(ym.slice(5)) - 1], hol: false, has: true,
                 title: `${MESES_LARGO[Number(ym.slice(5)) - 1]} ${ym.slice(0, 4)}` };
             datesBetween(from, end).filter(d => d.startsWith(ym)).forEach(d => {
                 const s = sales[d]; if (!s) return;
@@ -481,27 +544,34 @@ function renderDayBars(sales, money, usePri, useDom) {
     } else {
         datesBetween(from, end).forEach(d => {
             const s = sales[d];
-            buckets.push({ key: d, label: String(Number(d.slice(8))), hol: dayKind(d) === 0, title: dayLabel(d),
+            buckets.push({ key: d, label: String(Number(d.slice(8))), hol: dayKind(d) === 0, title: dayLabel(d), has: !!s,
                 pri: s && usePri ? money(s.principal) : 0, dom: s && useDom ? money(s.domicilio) : 0 });
         });
     }
     const top = Math.max(0, ...buckets.map(b => b.pri + b.dom));
     $("av2-days-title").textContent = byMonth ? "Ventas por mes" : "Ventas por día";
+    hideTip();
     if (!top) {
         $("av2-bars").innerHTML = `<p class="av2-empty" style="flex:1;align-self:center">Sin ventas en el Reporte financiero para este período.</p>`;
+        $("av2-yaxis").innerHTML = $("av2-grid").innerHTML = "";
         $("av2-bar-labels").innerHTML = "";
         $("av2-days-foot").textContent = "";
         return;
     }
-    $("av2-bars").innerHTML = buckets.map(b => {
-        const title = `${b.title} · ${fmt(b.pri + b.dom)}` + (usePri && useDom ? ` (principal ${fmt(b.pri)} · domicilio ${fmt(b.dom)})` : "");
-        return `<div title="${escapeHtml(title)}">
-            <div class="dom" style="height:${(b.dom / top * 100).toFixed(2)}%"></div>
-            <div class="pri" style="height:${(b.pri / top * 100).toFixed(2)}%"></div>
-        </div>`;
-    }).join("");
-    // Con muchos días, solo se rotulan algunos para que no se encimen.
-    const every = buckets.length > 45 ? 3 : buckets.length > 31 ? 2 : 1;
+    // Eje Y: tope "redondo" y hasta 5 divisiones (ej. $0 · $2,5 M · … · $12,5 M).
+    const { max, step } = niceScale(top, 5);
+    const ticks = []; for (let v = 0; v <= max + step / 2; v += step) ticks.push(v);
+    $("av2-yaxis").innerHTML = ticks.map(v => `<span style="bottom:${(v / max * 100).toFixed(2)}%">${axisMoney(v)}</span>`).join("");
+    $("av2-grid").innerHTML = ticks.slice(1).map(v => `<span style="bottom:${(v / max * 100).toFixed(2)}%"></span>`).join("");
+    dayBuckets = buckets.map(b => ({ ...b, usePri, useDom }));
+    $("av2-bars").innerHTML = buckets.map((b, i) => `<div data-i="${i}" aria-label="${escapeHtml(`${b.title}: ${fmt(b.pri + b.dom)}`)}">
+            <div class="dom" style="height:${(b.dom / max * 100).toFixed(2)}%"></div>
+            <div class="pri" style="height:${(b.pri / max * 100).toFixed(2)}%"></div>
+        </div>`).join("");
+    // Con muchos días o pantalla angosta, solo se rotulan algunos para que no
+    // se encimen (cada rótulo necesita unos 16 px).
+    const colWidth = $("av2-plot").clientWidth / buckets.length;
+    const every = Math.max(buckets.length > 45 ? 3 : buckets.length > 31 ? 2 : 1, colWidth ? Math.ceil(16 / colWidth) : 1);
     $("av2-bar-labels").innerHTML = buckets.map((b, i) =>
         `<span class="${b.hol ? "hol" : ""}">${i % every === 0 ? escapeHtml(b.label) : ""}</span>`).join("");
     const best = buckets.reduce((a, b) => (b.pri + b.dom > a.pri + a.dom ? b : a));

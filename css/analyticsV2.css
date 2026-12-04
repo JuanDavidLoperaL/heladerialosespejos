@@ -101,15 +101,39 @@
 .av2-scale span { width: 90px; height: 10px; border-radius: 5px; display: inline-block; }
 
 /* ── Ventas por día ────────────────────────────────────────────────── */
-.av2-bars { display: flex; align-items: flex-end; gap: 4px; height: 240px; border-bottom: 1px solid #ddd; }
-.av2-bars > div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; max-width: 56px; }
-.av2-bars, .av2-bar-labels { justify-content: center; }
+.av2-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 6px; }
+.av2-yaxis { position: relative; height: 240px; min-width: 44px; }
+.av2-yaxis span {
+    position: absolute; right: 0; transform: translateY(50%); font-size: 11px; color: #888; white-space: nowrap;
+}
+.av2-plot { position: relative; height: 240px; border-bottom: 1px solid #ccc; }
+.av2-grid, .av2-bars { position: absolute; inset: 0; }
+.av2-grid span { position: absolute; left: 0; right: 0; border-top: 1px dashed #e6e6e6; }
+.av2-bars { display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.av2-bars > div {
+    flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%;
+    min-width: 0; max-width: 56px; cursor: pointer; border-radius: 3px 3px 0 0;
+}
+.av2-bars > div:hover, .av2-bars > div.on { background: rgba(25, 64, 115, 0.06); }
+.av2-bars > div:hover .dom, .av2-bars > div:hover .pri,
+.av2-bars > div.on .dom, .av2-bars > div.on .pri { filter: brightness(1.12); }
 .av2-bars .dom { background: var(--av2-blue); border-radius: 3px 3px 0 0; }
 .av2-bars .pri { background: var(--av2-orange); }
 .av2-bars .pri:first-child { border-radius: 3px 3px 0 0; }
-.av2-bar-labels { display: flex; gap: 4px; }
-.av2-bar-labels span { flex: 1; text-align: center; font-size: 10px; color: #888; min-width: 0; max-width: 56px; overflow: hidden; }
+.av2-bar-labels { display: flex; gap: 4px; justify-content: center; }
+.av2-bar-labels span { flex: 1; text-align: center; font-size: 10px; color: #888; min-width: 0; max-width: 56px; white-space: nowrap; display: flex; justify-content: center; }
 .av2-bar-labels span.hol { color: var(--av2-orange); font-weight: bold; }
+.av2-tip {
+    position: absolute; z-index: 5; pointer-events: none;
+    background: #fff; border: 1px solid #dde3ec; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+    padding: 10px 12px; font-size: 13px; color: #333; white-space: nowrap; min-width: 170px;
+}
+.av2-tip strong { display: block; color: var(--av2-blue); margin-bottom: 6px; }
+.av2-tip div { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+.av2-tip div + div { margin-top: 3px; }
+.av2-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.av2-tip .tot { border-top: 1px solid #eee; margin-top: 6px; padding-top: 6px; font-weight: bold; color: var(--av2-blue); }
+.av2-tip .none { color: #999; font-style: italic; }
 
 /* ── Por punto ─────────────────────────────────────────────────────── */
 .av2-split { display: flex; flex-direction: column; gap: 14px; }
