@@ -60,9 +60,46 @@ function canAccess(role, page) {
     return !(RESTRICTED_PAGES[role] ?? RESTRICTED_PAGES.default).includes(page);
 }
 
+// ── Analíticas: V1 (la de antes) y V2 (la nueva, con pestañas) ───────────────
+// Cada versión vive en sus propios archivos. Arriba de Analíticas sale un selector
+// "Nueva (V2) / Anterior (V1)"; la elección se guarda en el navegador.
+//   · Volver a la V1 para todos: cambia ANALYTICS_DEFAULT_VERSION a 'v1'.
+//   · Borrar la V1 cuando ya no se necesite:
+//       1. Borra businessAnalytics.html y js/businessAnalytics.js.
+//       2. Aquí: borra la entrada v1 de ANALYTICS_VERSIONS, y en loadPage la línea de
+//          addAnalyticsVersionSwitch (y esa función con ANALYTICS_VERSION_KEY).
+//       3. Deja css/businessAnalytics.css: tiene estilos de tablas que usan otras páginas.
+const ANALYTICS_DEFAULT_VERSION = 'v2';
+const ANALYTICS_VERSION_KEY = 'analyticsVersion';
+const ANALYTICS_VERSIONS = {
+    v1: { html: 'businessAnalytics.html', js: 'js/businessAnalytics.js' },
+    v2: { html: 'analyticsV2.html',       js: 'js/analyticsV2.js'       },
+};
+
+function analyticsVersion() {
+    let saved = null;
+    try { saved = localStorage.getItem(ANALYTICS_VERSION_KEY); } catch { /* sin almacenamiento */ }
+    return ANALYTICS_VERSIONS[saved] ? saved : ANALYTICS_DEFAULT_VERSION;
+}
+
+function addAnalyticsVersionSwitch() {
+    const current = analyticsVersion();
+    const bar = document.createElement('div');
+    bar.className = 'analytics-version-switch';
+    bar.innerHTML = `Versión:
+        <button type="button" data-v="v2" aria-pressed="${current === 'v2'}">Nueva (V2)</button>
+        <button type="button" data-v="v1" aria-pressed="${current === 'v1'}">Anterior (V1)</button>`;
+    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+        if (btn.dataset.v === analyticsVersion()) return;
+        try { localStorage.setItem(ANALYTICS_VERSION_KEY, btn.dataset.v); } catch { /* sin almacenamiento */ }
+        loadPage('analiticas');
+    }));
+    contentFrame.prepend(bar);
+}
+
 const pages = {
     pedidos: { html: 'productOrder.html', js: 'js/productOrder.js' },
-    analiticas: { html: 'businessAnalytics.html', js: 'js/businessAnalytics.js' },
+    get analiticas() { return ANALYTICS_VERSIONS[analyticsVersion()]; },
     howtodoit: { html: 'howToDoIt.html', js: 'js/howToDoIt.js' },
     payrollManagement: { html: 'payrollManagement.html', js: 'js/Payrollmanagement.js' },
     completedOrders    : { html: 'completed-orders.html',    js: 'js/completed-orders.js'    },
@@ -97,6 +134,7 @@ async function loadPage(page) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(text, 'text/html');
         contentFrame.innerHTML = doc.body.innerHTML;
+        if (page === 'analiticas') addAnalyticsVersionSwitch();
     } catch (error) {
         console.error('Error cargando página:', error);
         contentFrame.innerHTML = '<p style="padding:20px;color:red;">Error al cargar la página.</p>';

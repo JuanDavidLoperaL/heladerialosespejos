@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analíticas</title>
+    <link rel="stylesheet" href="css/analyticsV2.css?v=1.1.34">
+</head>
+<body>
+
+<!-- Analíticas V2: tres pestañas (Ventas, Productos y equipo, Resumen financiero).
+     Lógica en js/analyticsV2.js, estilos en css/analyticsV2.css. -->
+<div class="av2">
+
+    <div class="av2-head">
+        <h1>Analíticas</h1>
+        <div class="av2-tabs" role="tablist" aria-label="Secciones de analíticas">
+            <button role="tab" data-tab="ventas" aria-selected="true">Ventas</button>
+            <button role="tab" data-tab="productos" aria-selected="false">Productos y equipo</button>
+            <button role="tab" data-tab="resumen" aria-selected="false">Resumen financiero</button>
+        </div>
+    </div>
+
+    <!-- Filtros (se comparten entre pestañas; método y comparar solo en Ventas) -->
+    <section class="av2-card av2-filters" aria-label="Filtros">
+        <label>Desde <input type="date" id="av2-from"></label>
+        <label>Hasta <input type="date" id="av2-to"></label>
+        <div class="av2-field">Atajos
+            <div class="av2-seg" role="group" aria-label="Atajos de fechas" id="av2-ranges">
+                <button data-range="hoy">Hoy</button>
+                <button data-range="semana">Esta semana</button>
+                <button data-range="mes">Este mes</button>
+                <button data-range="mesAnterior">Mes anterior</button>
+            </div>
+        </div>
+        <div class="av2-field">Punto
+            <div class="av2-seg av2-seg-blue" role="group" aria-label="Punto" id="av2-puntos">
+                <button data-punto="all">Todos</button>
+                <button data-punto="principal">Principal</button>
+                <button data-punto="domicilio">Domicilio</button>
+            </div>
+        </div>
+        <label class="av2-only-ventas">Método de pago
+            <select id="av2-method">
+                <option value="">Todos</option>
+                <option value="Efectivo">Efectivo</option>
+                <option value="Transferencia">Transferencia</option>
+            </select>
+        </label>
+        <label class="av2-only-ventas">Comparar con
+            <select id="av2-compare">
+                <option value="prev">El periodo anterior</option>
+                <option value="year">El mismo periodo del año pasado</option>
+                <option value="none">No comparar</option>
+            </select>
+        </label>
+    </section>
+
+    <p class="av2-status" id="av2-status" role="status"></p>
+    <p class="av2-note" id="av2-pos-note" hidden></p>
+
+    <!-- ═════════════ Pestaña: Ventas ═════════════ -->
+    <div class="av2-panel" data-panel="ventas">
+        <section class="av2-kpis" id="av2-kpis" aria-label="Resumen"></section>
+
+        <section class="av2-row">
+            <div class="av2-card av2-grow2">
+                <div class="av2-card-head">
+                    <h2 id="av2-days-title">Ventas por día</h2>
+                    <span class="av2-legend">
+                        <span><i style="background:#F27127"></i>Punto principal</span>
+                        <span><i style="background:#194073"></i>Domicilio</span>
+                    </span>
+                </div>
+                <div class="av2-bars" id="av2-bars" role="img" aria-label="Ventas por día"></div>
+                <div class="av2-bar-labels" id="av2-bar-labels"></div>
+                <p class="av2-foot" id="av2-days-foot"></p>
+            </div>
+            <div class="av2-card av2-grow1">
+                <div class="av2-card-head"><h2>Por punto y forma de pago</h2></div>
+                <div id="av2-split" class="av2-split"></div>
+            </div>
+        </section>
+
+        <section class="av2-row">
+            <div class="av2-card av2-grow3">
+                <div class="av2-card-head">
+                    <h2>Mapa de calor: ¿a qué horas se vende más?</h2>
+                    <span class="av2-scale">Menos<span style="background:linear-gradient(90deg,#fdeee4,#F27127)"></span>Más</span>
+                </div>
+                <div class="av2-scroll"><div class="av2-heat" id="av2-heat" role="table" aria-label="Venta promedio por hora y día de la semana"></div></div>
+                <p class="av2-foot" id="av2-heat-foot"></p>
+            </div>
+            <div class="av2-card av2-grow1">
+                <div class="av2-card-head"><h2>Promedio por día de la semana</h2></div>
+                <div id="av2-weekdays" class="av2-weekdays"></div>
+                <p class="av2-foot av2-foot-bottom">Los festivos cuentan como domingo. Solo días con ventas.</p>
+            </div>
+        </section>
+
+        <section class="av2-card">
+            <div class="av2-card-head">
+                <h2 id="av2-cal-title">Mapa de calor: días del período</h2>
+                <span class="av2-scale">Menos<span style="background:linear-gradient(90deg,#e8eef7,#194073)"></span>Más</span>
+            </div>
+            <div class="av2-cal" id="av2-cal"></div>
+            <p class="av2-foot" id="av2-cal-foot"></p>
+        </section>
+    </div>
+
+    <!-- ═════════════ Pestaña: Productos y equipo ═════════════ -->
+    <div class="av2-panel" data-panel="productos" hidden>
+        <section class="av2-row">
+            <div class="av2-card av2-grow2">
+                <div class="av2-card-head">
+                    <h2>Productos más vendidos</h2>
+                    <div class="av2-seg av2-seg-blue av2-seg-sm" role="group" aria-label="Ordenar por" id="av2-metric">
+                        <button data-metric="qty" aria-pressed="true">Cantidad</button>
+                        <button data-metric="total" aria-pressed="false">Valor</button>
+                    </div>
+                </div>
+                <span class="av2-legend">
+                    <span><i style="background:#F27127"></i>Punto principal</span>
+                    <span><i style="background:#194073"></i>Domicilio</span>
+                </span>
+                <div id="av2-top" class="av2-top"></div>
+            </div>
+            <div class="av2-card av2-grow1">
+                <div class="av2-card-head"><h2>Menos vendidos</h2></div>
+                <span class="av2-muted">Solo productos activos del menú (sin Adiciones).</span>
+                <div id="av2-bottom"></div>
+                <h3 class="av2-h3">Sin ninguna venta en el período</h3>
+                <div id="av2-none" class="av2-chips"></div>
+                <p class="av2-foot av2-foot-bottom">Útil para decidir qué sacar del menú o qué promocionar.</p>
+            </div>
+        </section>
+
+        <section class="av2-row">
+            <div class="av2-card av2-grow3">
+                <div class="av2-card-head">
+                    <h2>Equipo · punto principal</h2>
+                    <span class="av2-muted">La venta cuenta para quien tomó el pedido</span>
+                </div>
+                <div id="av2-leader"></div>
+                <div class="av2-scroll">
+                    <table class="av2-table">
+                        <thead><tr><th>#</th><th class="av2-left">Nombre</th><th>Comandas</th><th>Vendido</th><th>Ticket prom.</th><th class="av2-left">Lo que más vende</th></tr></thead>
+                        <tbody id="av2-team"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="av2-card av2-grow2">
+                <div class="av2-card-head"><h2>Cuadre: POS vs Reporte financiero</h2></div>
+                <span class="av2-muted">Compara lo cobrado en el POS con lo que la cajera escribió en Reporte financiero. Solo punto principal.</span>
+                <div class="av2-scroll">
+                    <table class="av2-table">
+                        <thead><tr><th class="av2-left">Día</th><th>POS</th><th>Reporte</th><th>Estado</th></tr></thead>
+                        <tbody id="av2-cuadre"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ═════════════ Pestaña: Resumen financiero ═════════════ -->
+    <div class="av2-panel" data-panel="resumen" hidden>
+        <section class="av2-card" aria-label="Resultado del período">
+            <div class="av2-card-head">
+                <h2>Resultado del período</h2>
+                <span class="av2-muted">Ventas − Gastos − IVA = Utilidad neta · % sobre las ventas</span>
+            </div>
+            <div class="av2-result" id="av2-result"></div>
+            <div class="av2-result-bar" id="av2-result-bar" role="img"></div>
+            <div class="av2-legend" id="av2-result-legend"></div>
+        </section>
+
+        <section class="av2-card" aria-label="Gastos por categoría">
+            <div class="av2-card-head">
+                <h2>Gastos por categoría</h2>
+                <span class="av2-muted">De Reporte financiero: gastos del día, por transferencia y de caja mayor</span>
+            </div>
+            <div class="av2-gastos">
+                <div class="av2-donut" id="av2-donut" role="img">
+                    <div><span>Total gastos</span><strong id="av2-donut-total">$0</strong></div>
+                </div>
+                <div class="av2-scroll av2-gastos-table">
+                    <table class="av2-table">
+                        <thead><tr><th class="av2-left">Categoría</th><th class="av2-right">Valor</th><th class="av2-right">%</th></tr></thead>
+                        <tbody id="av2-gastos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+</div>
+
+</body>
+</html>
