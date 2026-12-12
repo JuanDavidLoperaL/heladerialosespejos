@@ -9,7 +9,7 @@ const CACHE_TTL     = 24 * 60 * 60 * 1000; // 24 horas — revisar versión desp
 const CATEGORY_ORDER = [
     'de_temporada', 'sunday', 'fresas_con_crema', 'ensaladas', 'salpicones',
     'especialidades', 'bananas', 'cereales', 'brownie',
-    'bebidas', 'helado', 'empacados', 'adiciones'
+    'bebidas', 'helado', 'adiciones'
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
