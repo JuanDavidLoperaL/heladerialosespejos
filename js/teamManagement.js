@@ -18,6 +18,7 @@ const WEB_ROLE_LABELS = {
     default:  'Empleado',
     basic:    'Básico',
     pos:      'Tablet POS',
+    analytics: 'Analíticas',
     none:     'Sin acceso',
 };
 const PUNTO_LABELS = { principal: '🏪 Principal', domicilio: '🛵 Domicilio' };

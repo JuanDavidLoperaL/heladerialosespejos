@@ -45,6 +45,14 @@ const RESTRICTED_PAGES = {
 // Para darle más acceso a un rol, solo agrega la key de la página (ver objeto `pages`) al arreglo.
 const ALLOWED_PAGES = {
     basic: ["howtodoit", "reglamento", "rifa"],
+    // Solo Analíticas (V2): no ve pedidos, nómina, finanzas ni el POS.
+    analytics: ["analiticas"],
+};
+
+// Nombre del rol para mostrar quién inició sesión (junto a "Cerrar sesión").
+const ROLE_LABELS = {
+    admin: 'Admin', manager: 'Manager', reporter: 'Reportero', default: 'Empleado',
+    basic: 'Básico', analytics: 'Analíticas',
 };
 
 // Páginas exclusivas de admin, sin importar qué roles se agreguen en el futuro.
@@ -77,6 +85,8 @@ const ANALYTICS_VERSIONS = {
 };
 
 function analyticsVersion() {
+    // El rol "analytics" solo tiene permiso para los datos de la V2.
+    if (getRole() === 'analytics') return 'v2';
     let saved = null;
     try { saved = localStorage.getItem(ANALYTICS_VERSION_KEY); } catch { /* sin almacenamiento */ }
     return ANALYTICS_VERSIONS[saved] ? saved : ANALYTICS_DEFAULT_VERSION;
@@ -134,7 +144,7 @@ async function loadPage(page) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(text, 'text/html');
         contentFrame.innerHTML = doc.body.innerHTML;
-        if (page === 'analiticas') addAnalyticsVersionSwitch();
+        if (page === 'analiticas' && getRole() !== 'analytics') addAnalyticsVersionSwitch();
     } catch (error) {
         console.error('Error cargando página:', error);
         contentFrame.innerHTML = '<p style="padding:20px;color:red;">Error al cargar la página.</p>';
@@ -185,6 +195,7 @@ onAuthStateChanged(auth, async (user) => {
     window.currentUserDefaultPunto = entry?.defaultPunto ?? 'principal';
 
     configureMenuByRole(role);
+    showSessionUser(user, role);
 
     const initialPage = firstAccessiblePage(role);
     loadPage(initialPage);
@@ -205,6 +216,18 @@ const PAGE_BUTTONS = {
     flyer:              btnFlyer,
     equipo:             btnEquipo,
 };
+
+// Quién inició sesión en este equipo: nombre (o correo) y rol, arriba de "Cerrar sesión".
+function showSessionUser(user, role) {
+    const box = document.getElementById('session-user');
+    if (!box) return;
+    const name = (user.displayName || '').trim();
+    const email = user.email || '';
+    box.querySelector('[data-name]').textContent = name || email;
+    box.querySelector('[data-detail]').textContent = name ? `${email} · ${ROLE_LABELS[role] ?? role}` : (ROLE_LABELS[role] ?? role);
+    box.title = `${name || email} (${ROLE_LABELS[role] ?? role})`;
+    box.hidden = false;
+}
 
 function configureMenuByRole(role) {
     Object.entries(PAGE_BUTTONS).forEach(([page, btn]) => {
