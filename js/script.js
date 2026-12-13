@@ -317,20 +317,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         let cardsHTML = availableCards.map(card => {
             return `
-                <div class="product-card" 
+                <div class="product-card${card.photo ? ' has-photo' : ''}"
                     data-bolas="${card.bolas}"
                     data-toppings="${card.toppings}"
                     data-sauces="${card.hasSauces}" 
                     data-price="${card.price.replace(/\./g, '')}"
                     data-title="${card.title}" 
                     data-ingredients="${card.ingredients}" 
-                    data-image="${card.image}"
+                    data-image="${card.photo ? card.photo.src : card.image}"
                     data-has-additions="${card.hasAdditions}"
                     >
-                    
+                    ${card.photo ? `<img class="product-card-img" src="${card.photo.src}" width="${card.photo.w}" height="${card.photo.h}" alt="${card.title}" loading="lazy" decoding="async" onerror="this.closest('.product-card').classList.remove('has-photo'); this.remove()">` : ''}
                     <h3>${card.title}</h3>
-                    <p><strong>Ingredientes: </strong> ${card.ingredients}</p>
-                    <p><strong>Valor:</strong> $${card.price}</p>
+                    <p class="product-card-ingredients"><strong>Ingredientes: </strong> ${card.ingredients}</p>
+                    <p class="product-card-price">$${card.price}</p>
                     <button class="select-btn">Seleccionar</button>
                 </div>
             `;
@@ -347,16 +347,13 @@ document.addEventListener('DOMContentLoaded', function () {
         // Agregar event listeners para los botones "Seleccionar"
         document.querySelectorAll('.select-btn').forEach(btn => {
             btn.addEventListener('click', function () {
-                // Mostrar overlay
+                // Mostrar "cargando" solo mientras se arma la ventana del producto
                 const overlay = document.getElementById('loading-overlay');
                 overlay.style.display = 'flex';
-
-                // Ocultar después de 2 segundos
-                setTimeout(() => {
-                    overlay.style.display = 'none';
-                }, 2000);
+                const hideOverlay = () => { overlay.style.display = 'none'; };
+                setTimeout(hideOverlay, 2000); // respaldo por si algo falla
                 const card = this.closest('.product-card');
-                openFlavorSelection(
+                Promise.resolve(openFlavorSelection(
                     card.dataset.title,
                     card.dataset.ingredients,
                     parseInt(card.dataset.bolas),
@@ -365,7 +362,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     card.dataset.price,
                     card.dataset.image,
                     card.dataset.hasAdditions
-                );
+                )).finally(hideOverlay);
             });
         });
     }
@@ -421,7 +418,9 @@ document.addEventListener('DOMContentLoaded', function () {
         modal.innerHTML = `
       <div class="modal-content">
           <span class="close-modal">&times;</span>
-          <img src="${image}" alt="${title}" class="modal-product-image">
+          <div class="modal-photo${String(image).startsWith('images/menu/') ? '' : ' is-cutout'}" style="--photo: url('${new URL(image, location.href).href}')">
+            <img src="${image}" alt="${title}" class="modal-product-image">
+          </div>
           <h2>${title}</h2>
           
           <div class="ingredients-section">

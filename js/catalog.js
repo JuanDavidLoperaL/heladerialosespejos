@@ -2,7 +2,7 @@ import { db } from "./firebase.js";
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
 // ── Claves y TTL de localStorage ─────────────────────────────────────────────
-const CACHE_KEY     = 'hle_catalog_v1';   // catálogo + flavors juntos
+const CACHE_KEY     = 'hle_catalog_v3';   // catálogo + flavors juntos (v3: incluye fotos)
 const CACHE_TTL     = 24 * 60 * 60 * 1000; // 24 horas — revisar versión después de este tiempo
 
 // ── Orden de categorías en el carrusel ───────────────────────────────────────
@@ -13,6 +13,27 @@ const CATEGORY_ORDER = [
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Fotos del menú (las mismas que usan las apps desde Firebase Storage) servidas
+// desde este mismo sitio: images/menu/<portadas|productos>/<nombre>.webp.
+// Así cada cliente las descarga de GitHub Pages y no de Storage.
+// Solo se aceptan rutas con esa forma; si no, el producto se muestra sin foto.
+// Todas miden 720x1279; el ancho y alto reservan el espacio antes de que cargue.
+const MENU_PHOTO_SIZE = { w: 720, h: 1279 };
+
+// Productos que en Firebase no tienen imgMobile (las apps traen su foto incluida):
+// foto liviana solo para la web, buscada por su campo `image`.
+const WEB_ONLY_PHOTOS = {
+    'images/bunuelado.png': { src: 'images/menu/productos/bunuelado.webp', w: 1086, h: 1448 }
+};
+
+function productPhoto(item) {
+    const imgMobile = item.imgMobile;
+    if (typeof imgMobile === 'string' && /^menu\/(portadas|productos)\/[a-z0-9_]+\.webp$/.test(imgMobile)) {
+        return { src: `images/${imgMobile}`, ...MENU_PHOTO_SIZE };
+    }
+    return WEB_ONLY_PHOTOS[item.image] || null;
+}
 function titleToKey(title) {
     return title
         .toLowerCase()
@@ -61,6 +82,7 @@ function parseCatalogDoc(products) {
                 price: new Intl.NumberFormat('es-CO').format(item.price || 0),
                 rawPrice: item.price || 0,
                 image: item.image || '',
+                photo: productPhoto(item),
                 hasAdditions: item.hasAdditions || false,
                 active: item.active !== false
             }))
