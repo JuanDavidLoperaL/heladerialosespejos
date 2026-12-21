@@ -736,10 +736,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    async function saveOrderToFirebase(orderData) {
-        await authReady;
+    // El número se crea antes de armar el mensaje de WhatsApp, para que el mensaje
+    // lo lleve ("*Pedido #XXXX*") y el bot encuentre el pedido exacto.
+    function newOrderId() {
         const orderNumber = crypto.randomUUID();
-        const displayNumber = orderNumber.split('-')[0].toUpperCase();
+        return { orderNumber, displayNumber: orderNumber.split('-')[0].toUpperCase() };
+    }
+
+    async function saveOrderToFirebase(orderData, ids = newOrderId()) {
+        await authReady;
+        const { orderNumber, displayNumber } = ids;
 
         const orderDoc = {
             createdAt: serverTimestamp(),
@@ -1172,7 +1178,8 @@ document.addEventListener('DOMContentLoaded', function () {
             sendWhatsappBtn.disabled = true;
             sendWhatsappBtn.textContent = '⏳ Procesando pedido...';
 
-            const whatsappMessage = generateWhatsAppMessage();
+            const orderIds        = newOrderId();
+            const whatsappMessage = generateWhatsAppMessage(saveOrderEnabled ? orderIds.displayNumber : null);
             const encodedMessage  = encodeURIComponent(whatsappMessage);
             const whatsappUrl     = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
 
@@ -1190,7 +1197,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (saveOrderEnabled) {
                 try {
                     await Promise.race([
-                        saveOrderToFirebase(currentOrder),
+                        saveOrderToFirebase(currentOrder, orderIds),
                         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
                     ]);
                 } catch (error) {
@@ -1215,8 +1222,11 @@ document.addEventListener('DOMContentLoaded', function () {
         sendWhatsappBtn.addEventListener('click', submitOrder);
     }
 
-    function generateWhatsAppMessage() {
+    function generateWhatsAppMessage(displayNumber = null) {
         let message = `¡Hola! Quiero hacer un pedido en la Heladeria Los Espejos:\n\n`;
+        if (displayNumber) {
+            message += `*Pedido #${displayNumber}*\n\n`;
+        }
         if (scheduleOrderBefore12 && isBeforeOpening()) {
             message += `⏰ *PEDIDO AGENDADO* — La distribución de productos comienza a la 1:00 PM.\n\n`;
         } else if (scheduleOrderAfter7_40 && isAfterClosing()) {

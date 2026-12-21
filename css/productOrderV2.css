@@ -1,0 +1,23 @@
+/* Ver pedidos V2: solo lo que se suma a la V1 (css/productOrder.css). */
+.source-tag {
+    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px;
+    background: #E1F5EE; color: #085041; font-size: 12px; font-weight: normal; vertical-align: middle;
+}
+.wa-link { display: inline-block; margin-left: 6px; color: #0F6E56; font-size: 15px; font-weight: bold; white-space: nowrap; vertical-align: middle; }
+.payment-band-slot:empty { display: none; }
+.pay-band {
+    margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 14px; line-height: 1.4;
+}
+.pay-wait  { background: #FAEEDA; color: #633806; }
+.pay-check { background: #E6F1FB; color: #0C447C; }
+.pay-ok    { background: #EAF3DE; color: #27500A; }
+.pay-info  { background: #EFEFEF; color: #444444; }
+.pay-sub   { display: block; font-size: 12px; opacity: 0.9; }
+.pay-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.pay-with-input { width: 120px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px; }
+.pay-btn {
+    border: 1px solid currentColor; background: #fff; color: inherit; border-radius: 6px;
+    padding: 4px 10px; font-size: 13px; font-weight: bold; cursor: pointer;
+}
+.pay-btn:disabled { opacity: 0.5; cursor: wait; }
+.pay-ok .pay-btn { margin-left: 6px; padding: 2px 8px; font-size: 12px; }

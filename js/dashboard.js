@@ -107,8 +107,46 @@ function addAnalyticsVersionSwitch() {
     contentFrame.prepend(bar);
 }
 
+// ── Ver pedidos: V1 (la de siempre) y V2 (con estado del pago) ───────────────
+// Igual que Analíticas: cada versión en sus propios archivos y un selector arriba
+// "Nueva (V2) / Anterior (V1)" que cada computador recuerda. En la V2 imprimir
+// NUNCA se bloquea: el estado del pago es solo un aviso.
+//   · Volver a la V1 para todos: cambia ORDERS_DEFAULT_VERSION a 'v1' y borra la
+//     elección guardada cambiando ORDERS_VERSION_KEY (ej. 'ordersVersion2').
+//   · Borrar la V1 cuando la V2 esté consolidada:
+//       1. Borra productOrder.html y js/productOrder.js.
+//       2. Aquí: deja pedidos apuntando a la V2 y borra ORDERS_VERSIONS,
+//          ordersVersion, addOrdersVersionSwitch y su línea en loadPage.
+const ORDERS_DEFAULT_VERSION = 'v1';
+const ORDERS_VERSION_KEY = 'ordersVersion';
+const ORDERS_VERSIONS = {
+    v1: { html: 'productOrder.html',   js: 'js/productOrder.js'   },
+    v2: { html: 'productOrderV2.html', js: 'js/productOrderV2.js' },
+};
+
+function ordersVersion() {
+    let saved = null;
+    try { saved = localStorage.getItem(ORDERS_VERSION_KEY); } catch { /* sin almacenamiento */ }
+    return ORDERS_VERSIONS[saved] ? saved : ORDERS_DEFAULT_VERSION;
+}
+
+function addOrdersVersionSwitch() {
+    const current = ordersVersion();
+    const bar = document.createElement('div');
+    bar.className = 'analytics-version-switch';
+    bar.innerHTML = `Versión:
+        <button type="button" data-v="v2" aria-pressed="${current === 'v2'}">Nueva (V2)</button>
+        <button type="button" data-v="v1" aria-pressed="${current === 'v1'}">Anterior (V1)</button>`;
+    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+        if (btn.dataset.v === ordersVersion()) return;
+        try { localStorage.setItem(ORDERS_VERSION_KEY, btn.dataset.v); } catch { /* sin almacenamiento */ }
+        loadPage('pedidos');
+    }));
+    contentFrame.prepend(bar);
+}
+
 const pages = {
-    pedidos: { html: 'productOrder.html', js: 'js/productOrder.js' },
+    get pedidos() { return ORDERS_VERSIONS[ordersVersion()]; },
     get analiticas() { return ANALYTICS_VERSIONS[analyticsVersion()]; },
     howtodoit: { html: 'howToDoIt.html', js: 'js/howToDoIt.js' },
     payrollManagement: { html: 'payrollManagement.html', js: 'js/Payrollmanagement.js' },
@@ -145,6 +183,7 @@ async function loadPage(page) {
         const doc = parser.parseFromString(text, 'text/html');
         contentFrame.innerHTML = doc.body.innerHTML;
         if (page === 'analiticas' && getRole() !== 'analytics') addAnalyticsVersionSwitch();
+        if (page === 'pedidos') addOrdersVersionSwitch();
     } catch (error) {
         console.error('Error cargando página:', error);
         contentFrame.innerHTML = '<p style="padding:20px;color:red;">Error al cargar la página.</p>';
