@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Conversaciones IA</title>
+</head>
+<body>
+
+<div id="chats-root" class="chats">
+    <h1 class="chats-title">💬 Conversaciones IA</h1>
+    <p class="chats-hint">Chats de WhatsApp que atiende el bot. Para contestarle a un cliente, usa el WhatsApp de la heladería.</p>
+    <p id="chats-error" class="chats-error" role="alert" hidden></p>
+
+    <div class="chats-counts">
+        <div class="chats-count chats-red"><span>Requieren atención</span><strong id="count-attention">–</strong></div>
+        <div class="chats-count chats-amber"><span>Dejaron de responder</span><strong id="count-silent">–</strong></div>
+        <div class="chats-count chats-green"><span>Los atiende el bot</span><strong id="count-bot">–</strong></div>
+    </div>
+
+    <section>
+        <h2 class="chats-section chats-section-red">🔔 Requieren atención</h2>
+        <div id="list-attention"><p class="chats-empty">Cargando…</p></div>
+    </section>
+    <section>
+        <h2 class="chats-section chats-section-amber">🕒 Dejaron de responder</h2>
+        <div id="list-silent"><p class="chats-empty">Cargando…</p></div>
+    </section>
+    <section>
+        <h2 class="chats-section chats-section-green">🍦 Los atiende el bot</h2>
+        <div id="list-bot"><p class="chats-empty">Cargando…</p></div>
+    </section>
+
+    <!-- Popup con lo que han hablado -->
+    <div id="chat-modal" class="chat-modal-overlay" hidden>
+        <div class="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-modal-name">
+            <div class="chat-modal-header">
+                <div>
+                    <strong id="chat-modal-name"></strong>
+                    <span id="chat-modal-phone" class="chat-modal-phone"></span>
+                </div>
+                <button type="button" id="chat-modal-close" class="chat-modal-close" aria-label="Cerrar">✕</button>
+            </div>
+            <div id="chat-modal-messages" class="chat-modal-messages"></div>
+            <div class="chat-modal-footer">
+                <a id="chat-modal-wa" class="chat-btn" target="_blank" rel="noopener">Abrir en WhatsApp ↗</a>
+                <button type="button" id="chat-modal-action" class="chat-btn chat-btn-main"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
