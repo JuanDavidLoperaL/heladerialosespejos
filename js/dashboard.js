@@ -1,5 +1,6 @@
 import { auth, db } from "./firebase.js";
 import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { collection, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { loadStaffEntry, refreshVerification } from "./staffAccess.js";
 
 const toggleBtn = document.getElementById('toggle-sidebar');
@@ -17,6 +18,7 @@ const btnReglamento          = document.getElementById('btn-reglamento');
 const btnFlyer               = document.getElementById('btn-flyer');
 const btnEquipo              = document.getElementById('btn-equipo');
 const btnRifa                = document.getElementById('btn-rifa');
+const btnAiChats             = document.getElementById('btn-ai-chats');
 const btnPos                 = document.getElementById('btn-pos');
 
 // Punto de venta (POS) del punto principal: sitio aparte (repo privado heladeria-pos, Firebase
@@ -156,6 +158,7 @@ const pages = {
     reglamento         : { html: 'reglamentoInterno.html',    js: 'js/reglamentoInterno.js'   },
     flyer              : { html: 'flyerManagement.html',      js: 'js/flyerManagement.js'     },
     equipo             : { html: 'teamManagement.html',       js: 'js/teamManagement.js'      },
+    aiChats            : { html: 'aiChats.html',              js: 'js/aiChats.js'             },
     rifa               : { html: 'raffle.html',               js: 'js/raffle.js'              }
 };
 
@@ -234,6 +237,7 @@ onAuthStateChanged(auth, async (user) => {
     window.currentUserDefaultPunto = entry?.defaultPunto ?? 'principal';
 
     configureMenuByRole(role);
+    if (canAccess(role, 'aiChats')) watchWaitingChats();
     showSessionUser(user, role);
 
     const initialPage = firstAccessiblePage(role);
@@ -246,6 +250,7 @@ const PAGE_BUTTONS = {
     pedidos:            btnPedidos,
     inProcessOrders:    btnInProcessOrders,
     completedOrders:    btnCompletedOrders,
+    aiChats:            btnAiChats,
     payrollManagement:  btnPayrollManagement,
     analiticas:         btnAnaliticas,
     financialReporting: btnFinancialReporting,
@@ -273,6 +278,23 @@ function configureMenuByRole(role) {
         btn.style.display = canAccess(role, page) ? 'block' : 'none';
     });
     btnPos.style.display = POS_ROLES.includes(role) ? 'block' : 'none';
+}
+
+// Número rojo en el menú: chats de WhatsApp que esperan a una persona, visible desde
+// cualquier sección.
+let stopWaitingChats = null;
+
+function watchWaitingChats() {
+    const badge = document.getElementById('ai-chats-badge');
+    stopWaitingChats?.();
+    stopWaitingChats = onSnapshot(query(collection(db, 'whatsappPanel'), where('status', '==', 'attention')), (snap) => {
+        badge.textContent = snap.size;
+        badge.title = `${snap.size} ${snap.size === 1 ? 'chat requiere' : 'chats requieren'} atención`;
+        badge.hidden = snap.empty;
+    }, (error) => {
+        console.error('No se pudo leer cuántos chats esperan atención', error);
+        badge.hidden = true;
+    });
 }
 
 function firstAccessiblePage(role) {
@@ -330,6 +352,11 @@ btnEquipo.addEventListener('click', () => {
 // No carga una página aquí: abre el POS en otra pestaña (allá se inicia sesión con la misma cuenta).
 btnPos.addEventListener('click', () => {
     window.open(POS_URL, '_blank', 'noopener');
+});
+
+btnAiChats.addEventListener('click', () => {
+    loadPage('aiChats');
+    setActive(btnAiChats);
 });
 
 btnRifa.addEventListener('click', () => {

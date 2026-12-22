@@ -1,0 +1,293 @@
+import { app, db } from "./firebase.js";
+import { escapeHtml, toNumber } from "./safeHtml.js";
+import {
+    collection, onSnapshot, query, where, orderBy, limitToLast, Timestamp,
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
+
+// Conversaciones IA: a quién atender y quién dejó de responder en el WhatsApp que atiende el
+// bot. Se lee en vivo de whatsappPanel (un resumen por chat que escribe el bot). Los botones
+// pasan por la Cloud Function whatsappChatAction.
+const chatAction = httpsCallable(getFunctions(app, 'us-central1'), 'whatsappChatAction');
+
+const MINUTE = 60 * 1000;
+const SILENT_AFTER_MS = 15 * MINUTE;       // sin contestar algo que falta → "dejó de responder"
+const SILENT_UNTIL_MS = 6 * 60 * MINUTE;   // después de 6 h el bot empieza una charla nueva
+const RECENT_MS = 24 * 60 * MINUTE;        // chats del bot que se muestran
+const MAX_MESSAGES = 100;
+const BUSY_RETRIES = 4;                    // si el bot está respondiendo, se intenta otra vez
+const BUSY_WAIT_MS = 2500;
+
+const WAITING_LABELS = {
+    confirmar: 'No confirmó el pedido',
+    comprobante: 'Falta el comprobante',
+    devuelta: 'Falta saber la devuelta',
+    pedido_no_encontrado: 'Pegó un pedido que no existe',
+    respuesta: 'No contestó la pregunta',
+};
+
+const root = document.getElementById('chats-root');
+const $ = (id) => root.querySelector(`#${id}`);
+
+const attention = new Map();   // chats en espera de una persona, sin importar la fecha
+const recent = new Map();      // chats con movimiento en las últimas 24 h
+const loaded = { attention: false, recent: false };
+const working = new Set();     // chats con un botón en proceso
+let openChat = null;           // chat abierto en el popup
+let stopMessages = null;
+
+const cleanups = [];
+
+// El dashboard reemplaza el contenido al cambiar de sección: ahí se sueltan los listeners.
+const observer = new MutationObserver(() => {
+    if (root.isConnected) return;
+    observer.disconnect();
+    cleanups.forEach(stop => stop());
+    stopMessages?.();
+});
+observer.observe(document.getElementById('content-frame') ?? document.body, { childList: true });
+
+// ── Datos en vivo ────────────────────────────────────────────────────────────
+function listen(target, key, constraint) {
+    return onSnapshot(query(collection(db, 'whatsappPanel'), constraint), (snap) => {
+        target.clear();
+        // Con 'estimate' un chat recién escrito no queda un instante sin hora.
+        snap.forEach(d => target.set(d.id, { waId: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+        loaded[key] = true;
+        render();
+    }, (error) => {
+        console.error('No se pudieron leer los chats', error);
+        showError('No se pudieron cargar los chats. Recarga la página; si sigue igual, avísale al administrador.');
+    });
+}
+
+cleanups.push(
+    listen(attention, 'attention', where('status', '==', 'attention')),
+    listen(recent, 'recent', where('updatedAt', '>=', Timestamp.fromMillis(Date.now() - RECENT_MS))),
+);
+const timer = setInterval(render, MINUTE / 2);   // "hace X min" y quién dejó de responder
+cleanups.push(() => clearInterval(timer));
+
+function showError(text) {
+    $('chats-error').textContent = text;
+    $('chats-error').hidden = !text;
+}
+
+// ── Grupos ───────────────────────────────────────────────────────────────────
+const millis = (t) => t?.toMillis?.() ?? 0;
+
+function groups() {
+    const now = Date.now();
+    const result = { attention: [...attention.values()], silent: [], bot: [] };
+    for (const chat of recent.values()) {
+        if (chat.status === 'attention') continue;
+        const quiet = now - Math.max(millis(chat.lastBotAt), millis(chat.lastCustomerAt));
+        if (now - millis(chat.updatedAt) > RECENT_MS) continue;
+        const silent = chat.waitingFor && quiet >= SILENT_AFTER_MS && quiet < SILENT_UNTIL_MS;
+        (silent ? result.silent : result.bot).push(chat);
+    }
+    // El que más lleva esperando va primero; los del bot, el más reciente.
+    result.attention.sort((a, b) => millis(a.attentionAt) - millis(b.attentionAt));
+    result.silent.sort((a, b) => millis(a.lastBotAt) - millis(b.lastBotAt));
+    result.bot.sort((a, b) => millis(b.lastCustomerAt) - millis(a.lastCustomerAt));
+    return result;
+}
+
+// ── Textos ───────────────────────────────────────────────────────────────────
+function ago(t) {
+    const min = Math.floor((Date.now() - millis(t)) / MINUTE);
+    if (!millis(t)) return '';
+    if (min < 1) return 'hace un momento';
+    if (min < 60) return `hace ${min} min`;
+    const hours = Math.floor(min / 60);
+    if (hours < 24) return `hace ${hours} h${min % 60 ? ` ${min % 60} min` : ''}`;
+    const days = Math.floor(hours / 24);
+    return `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+}
+
+function phoneText(phone) {
+    const p = String(phone ?? '');
+    return /^\d{10}$/.test(p) ? `${p.slice(0, 3)} ${p.slice(3, 6)} ${p.slice(6)}` : p;
+}
+
+const chatName = (chat) => chat.name || 'Cliente';
+
+// "CANCELAR PEDIDO" → "Cancelar pedido"
+const sentence = (text) => {
+    const t = String(text ?? '');
+    return t === t.toUpperCase() ? t.charAt(0) + t.slice(1).toLowerCase() : t;
+};
+
+function orderText(chat) {
+    const total = toNumber(chat.total);
+    return [
+        chat.orderNumber ? `Pedido #${chat.orderNumber}` : '',
+        total > 0 ? `$${total.toLocaleString('es-CO')}` : '',
+    ].filter(Boolean).join(' · ');
+}
+
+// ── Lista ────────────────────────────────────────────────────────────────────
+function rowHtml(chat, group) {
+    const badge = {
+        attention: ['chats-red', sentence(chat.reasonText || 'Atender chat')],
+        silent: ['chats-amber', WAITING_LABELS[chat.waitingFor] ?? 'Sin respuesta'],
+        bot: null,
+    }[group];
+    const more = toNumber(chat.messagesWaiting);
+    const lines = {
+        attention: [
+            chat.summary,
+            `Esperando ${ago(chat.attentionAt)}` + (more > 0 ? ` · escribió ${more} ${more === 1 ? 'vez' : 'veces'} más` : ''),
+        ],
+        silent: [orderText(chat), `Sin respuesta ${ago(chat.lastBotAt)}`],
+        bot: [orderText(chat), chat.lastText ? `“${chat.lastText}”` : '', `Último mensaje ${ago(chat.lastCustomerAt)}`],
+    }[group].filter(Boolean);
+    const id = escapeHtml(chat.waId);
+    const busy = working.has(chat.waId) ? 'disabled' : '';
+    const action = group === 'attention'
+        ? `<button type="button" class="chat-btn chat-btn-main" data-action="attended" data-id="${id}" ${busy}>Ya lo atendí</button>`
+        : `<button type="button" class="chat-btn" data-action="take" data-id="${id}" ${busy}>Atender yo</button>`;
+    return `<div class="chat-row">
+        <div class="chat-row-main">
+            <p class="chat-row-name">${escapeHtml(chatName(chat))} · ${escapeHtml(phoneText(chat.phone))}
+                ${badge ? `<span class="chat-badge ${badge[0]}">${escapeHtml(badge[1])}</span>` : ''}</p>
+            ${lines.map((l, i) => `<p class="${i === lines.length - 1 ? 'chat-row-time' : ''}">${escapeHtml(l)}</p>`).join('')}
+        </div>
+        <div class="chat-row-buttons">
+            <button type="button" class="chat-btn" data-action="open" data-id="${id}">Ver chat</button>
+            ${action}
+        </div>
+    </div>`;
+}
+
+const EMPTY = {
+    attention: 'Nadie está esperando. 🎉',
+    silent: 'Nadie ha dejado de responder.',
+    bot: 'No hay chats en las últimas 24 horas.',
+};
+
+const lastHtml = {};
+
+function render() {
+    if (!root.isConnected || !loaded.attention || !loaded.recent) return;
+    const all = groups();
+    for (const [group, chats] of Object.entries(all)) {
+        $(`count-${group}`).textContent = chats.length;
+        const html = chats.length === 0 ? `<p class="chats-empty">${EMPTY[group]}</p>`
+            : chats.map(c => rowHtml(c, group)).join('');
+        // Solo se cambia si hay algo distinto, para no quitar un botón mientras lo tocan.
+        if (html !== lastHtml[group]) $(`list-${group}`).innerHTML = lastHtml[group] = html;
+    }
+    renderModalAction();
+}
+
+const findChat = (waId) => attention.get(waId) ?? recent.get(waId);
+
+// ── Botones ──────────────────────────────────────────────────────────────────
+async function runAction(waId, action) {
+    if (working.has(waId)) return;
+    working.add(waId);
+    showError('');
+    render();
+    try {
+        for (let attempt = 1; ; attempt++) {
+            try {
+                await chatAction({ waId, action });
+                break;
+            } catch (error) {
+                if (error.code !== 'functions/aborted' || attempt > BUSY_RETRIES) throw error;
+                await new Promise(resolve => setTimeout(resolve, BUSY_WAIT_MS));
+            }
+        }
+        if (openChat === waId && action === 'attended') closeModal();
+    } catch (error) {
+        console.error('No se pudo cambiar el chat', error);
+        const known = ['functions/aborted', 'functions/permission-denied', 'functions/not-found'].includes(error.code);
+        if (root.isConnected) {
+            closeModal();
+            showError(known ? error.message : 'No se pudo guardar. Revisa el internet e intenta otra vez.');
+        }
+    } finally {
+        working.delete(waId);
+        render();
+    }
+}
+
+root.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const { action, id } = button.dataset;
+    if (action === 'open') openModal(id);
+    else runAction(id, action);
+});
+
+// ── Popup con la conversación ────────────────────────────────────────────────
+function messageHtml(m) {
+    const time = millis(m.at) ? new Date(millis(m.at)).toLocaleString('es-CO',
+        { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    let text = String(m.text ?? '');
+    if (m.direction === 'in' && m.type === 'audio') text = '🎤 Nota de voz';
+    if (m.direction === 'system') {
+        if (text.startsWith('Error:')) text = 'El bot tuvo una falla y pasó el chat a una persona';
+        else if (text.startsWith('Escalado:')) text = 'El bot pasó el chat a una persona';
+        else if (text.startsWith('Nota de voz:')) text = `🎤 Dijo: ${text.slice(12).trim()}`;
+    }
+    const kind = { in: 'in', out: 'out' }[m.direction] ?? 'system';
+    return `<div class="chat-msg chat-msg-${kind}">${escapeHtml(text)}<small>${escapeHtml(time)}</small></div>`;
+}
+
+function openModal(waId) {
+    const chat = findChat(waId);
+    if (!chat) return;
+    closeModal();
+    openChat = waId;
+    $('chat-modal-name').textContent = chatName(chat);
+    $('chat-modal-phone').textContent = phoneText(chat.phone);
+    $('chat-modal-wa').href = `https://wa.me/${encodeURIComponent(waId)}`;
+    const box = $('chat-modal-messages');
+    box.innerHTML = '<p class="chats-empty">Cargando…</p>';
+    $('chat-modal').hidden = false;
+    renderModalAction();
+    $('chat-modal-close').focus();
+
+    const log = collection(db, 'whatsappConversations', waId, 'log');
+    stopMessages = onSnapshot(query(log, orderBy('at'), limitToLast(MAX_MESSAGES)), (snap) => {
+        // Las respuestas de un mismo turno tienen la misma hora: `seq` las ordena.
+        const messages = snap.docs.map(d => d.data({ serverTimestamps: 'estimate' }))
+            .sort((a, b) => millis(a.at) - millis(b.at) || toNumber(a.seq) - toNumber(b.seq));
+        const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+        const first = !box.querySelector('.chat-msg');
+        box.innerHTML = messages.map(messageHtml).join('') || '<p class="chats-empty">Sin mensajes.</p>';
+        if (first || atEnd) box.scrollTop = box.scrollHeight;
+    }, (error) => {
+        console.error('No se pudo leer la conversación', error);
+        box.innerHTML = '<p class="chats-empty">No se pudo cargar la conversación.</p>';
+    });
+}
+
+function renderModalAction() {
+    const chat = openChat && findChat(openChat);
+    if (!chat) return;
+    const button = $('chat-modal-action');
+    const waiting = chat.status === 'attention';
+    button.textContent = waiting ? 'Ya lo atendí' : 'Atender yo';
+    button.disabled = working.has(openChat);
+    button.onclick = () => runAction(chat.waId, waiting ? 'attended' : 'take');
+}
+
+function closeModal() {
+    stopMessages?.();
+    stopMessages = null;
+    openChat = null;
+    $('chat-modal').hidden = true;
+}
+
+$('chat-modal-close').addEventListener('click', closeModal);
+$('chat-modal').addEventListener('click', (event) => {
+    if (event.target === $('chat-modal')) closeModal();
+});
+const onKeydown = (event) => {
+    if (event.key === 'Escape' && openChat) closeModal();
+};
+document.addEventListener('keydown', onKeydown);
+cleanups.push(() => document.removeEventListener('keydown', onKeydown));
