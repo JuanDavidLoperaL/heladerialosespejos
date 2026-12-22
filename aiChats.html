@@ -41,8 +41,19 @@
                 <button type="button" id="chat-modal-close" class="chat-modal-close" aria-label="Cerrar">✕</button>
             </div>
             <div id="chat-modal-messages" class="chat-modal-messages"></div>
-            <div class="chat-modal-footer">
+            <form id="chat-order-form" class="chat-order-form" hidden>
+                <label for="chat-order-note"><strong>¿Qué hablaste con el cliente?</strong></label>
+                <p id="chat-order-hint" class="chat-order-hint"></p>
+                <textarea id="chat-order-note" rows="3" maxlength="600" required
+                    placeholder="Ej: quiere 2 buñuelados para Laureles, paga en efectivo. Ya le expliqué lo del domicilio."></textarea>
+                <div class="chat-order-buttons">
+                    <button type="button" id="chat-order-cancel" class="chat-btn">Volver</button>
+                    <button type="submit" id="chat-order-send" class="chat-btn chat-btn-main">Que el bot le escriba</button>
+                </div>
+            </form>
+            <div id="chat-modal-footer" class="chat-modal-footer">
                 <a id="chat-modal-wa" class="chat-btn" target="_blank" rel="noopener">Abrir en WhatsApp ↗</a>
+                <button type="button" id="chat-order-open" class="chat-btn">🍦 Que el bot tome el pedido</button>
                 <button type="button" id="chat-modal-action" class="chat-btn chat-btn-main"></button>
             </div>
         </div>

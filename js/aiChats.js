@@ -184,15 +184,15 @@ function render() {
 const findChat = (waId) => attention.get(waId) ?? recent.get(waId);
 
 // ── Botones ──────────────────────────────────────────────────────────────────
-async function runAction(waId, action) {
-    if (working.has(waId)) return;
+async function runAction(waId, action, extra = {}) {
+    if (working.has(waId)) return false;
     working.add(waId);
     showError('');
     render();
     try {
         for (let attempt = 1; ; attempt++) {
             try {
-                await chatAction({ waId, action });
+                await chatAction({ waId, action, ...extra });
                 break;
             } catch (error) {
                 if (error.code !== 'functions/aborted' || attempt > BUSY_RETRIES) throw error;
@@ -200,13 +200,17 @@ async function runAction(waId, action) {
             }
         }
         if (openChat === waId && action === 'attended') closeModal();
+        return true;
     } catch (error) {
         console.error('No se pudo cambiar el chat', error);
-        const known = ['functions/aborted', 'functions/permission-denied', 'functions/not-found'].includes(error.code);
+        const known = ['functions/aborted', 'functions/permission-denied', 'functions/not-found',
+            'functions/failed-precondition'].includes(error.code);
         if (root.isConnected) {
             closeModal();
+            root.scrollIntoView();
             showError(known ? error.message : 'No se pudo guardar. Revisa el internet e intenta otra vez.');
         }
+        return false;
     } finally {
         working.delete(waId);
         render();
@@ -247,6 +251,8 @@ function openModal(waId) {
     const box = $('chat-modal-messages');
     box.innerHTML = '<p class="chats-empty">Cargando…</p>';
     $('chat-modal').hidden = false;
+    $('chat-order-note').value = '';
+    showOrderForm(false);
     renderModalAction();
     $('chat-modal-close').focus();
 
@@ -272,8 +278,35 @@ function renderModalAction() {
     const waiting = chat.status === 'attention';
     button.textContent = waiting ? 'Ya lo atendí' : 'Atender yo';
     button.disabled = working.has(openChat);
+    $('chat-order-open').disabled = $('chat-order-send').disabled = working.has(openChat);
     button.onclick = () => runAction(chat.waId, waiting ? 'attended' : 'take');
 }
+
+// "Que el bot tome el pedido": una nota de lo que hablaron y el bot le escribe al cliente.
+function showOrderForm(show) {
+    const chat = findChat(openChat);
+    $('chat-order-form').hidden = !show;
+    $('chat-modal-footer').hidden = show;
+    if (!show) return;
+    $('chat-order-hint').textContent = chat?.orderNumber
+        ? `Ojo: este cliente ya tiene el pedido #${chat.orderNumber}. El bot le va a tomar otro aparte.`
+        : 'El bot le escribe de una, pide solo lo que falte y crea el pedido cuando el cliente confirme.';
+    $('chat-order-note').focus();
+}
+
+$('chat-order-open').addEventListener('click', () => showOrderForm(true));
+$('chat-order-cancel').addEventListener('click', () => showOrderForm(false));
+$('chat-order-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const waId = openChat;
+    const note = $('chat-order-note').value.trim();
+    if (!waId || !note) return;
+    // El chat queda abierto para ver lo que le escribe el bot.
+    if (await runAction(waId, 'order', { note }) && openChat === waId) {
+        $('chat-order-note').value = '';
+        showOrderForm(false);
+    }
+});
 
 function closeModal() {
     stopMessages?.();
