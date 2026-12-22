@@ -73,6 +73,11 @@ function showError(text) {
     $('chats-error').hidden = !text;
 }
 
+function showNotice(text) {
+    $('chats-notice').textContent = text;
+    $('chats-notice').hidden = !text;
+}
+
 // ── Grupos ───────────────────────────────────────────────────────────────────
 const millis = (t) => t?.toMillis?.() ?? 0;
 
@@ -188,11 +193,13 @@ async function runAction(waId, action, extra = {}) {
     if (working.has(waId)) return false;
     working.add(waId);
     showError('');
+    showNotice('');
     render();
+    let warning = '';
     try {
         for (let attempt = 1; ; attempt++) {
             try {
-                await chatAction({ waId, action, ...extra });
+                warning = (await chatAction({ waId, action, ...extra })).data?.warning ?? '';
                 break;
             } catch (error) {
                 if (error.code !== 'functions/aborted' || attempt > BUSY_RETRIES) throw error;
@@ -200,6 +207,10 @@ async function runAction(waId, action, extra = {}) {
             }
         }
         if (openChat === waId && action === 'attended') closeModal();
+        if (warning && root.isConnected) {
+            showNotice(`${chatName(findChat(waId) ?? {})}: ${warning}`);
+            root.scrollIntoView();
+        }
         return true;
     } catch (error) {
         console.error('No se pudo cambiar el chat', error);
@@ -222,6 +233,7 @@ root.addEventListener('click', (event) => {
     if (!button) return;
     const { action, id } = button.dataset;
     if (action === 'open') openModal(id);
+    else if (action === 'attended') attend(id);
     else runAction(id, action);
 });
 
@@ -279,18 +291,35 @@ function renderModalAction() {
     button.textContent = waiting ? 'Ya lo atendí' : 'Atender yo';
     button.disabled = working.has(openChat);
     $('chat-order-open').disabled = $('chat-order-send').disabled = working.has(openChat);
-    button.onclick = () => runAction(chat.waId, waiting ? 'attended' : 'take');
+    button.onclick = () => (waiting ? attend(chat.waId) : runAction(chat.waId, 'take'));
 }
+
+// "Ya lo atendí". Si el cliente quería recoger el pedido, primero se pregunta en qué
+// quedaron: de eso depende que se le cobre el domicilio.
+function attend(waId) {
+    if (!findChat(waId)?.pickupAsked) return runAction(waId, 'attended');
+    if (openChat !== waId) openModal(waId);
+    showOrderForm(false);
+    $('chat-modal-footer').hidden = true;
+    $('chat-pickup').hidden = false;
+    $('chat-pickup-yes').focus();
+}
+
+$('chat-pickup-back').addEventListener('click', () => showOrderForm(false));
+$('chat-pickup-yes').addEventListener('click', () => runAction(openChat, 'attended', { pickup: true }));
+$('chat-pickup-no').addEventListener('click', () => runAction(openChat, 'attended', { pickup: false }));
 
 // "Que el bot tome el pedido": una nota de lo que hablaron y el bot le escribe al cliente.
 function showOrderForm(show) {
     const chat = findChat(openChat);
     $('chat-order-form').hidden = !show;
+    $('chat-pickup').hidden = true;
     $('chat-modal-footer').hidden = show;
     if (!show) return;
     $('chat-order-hint').textContent = chat?.orderNumber
         ? `Ojo: este cliente ya tiene el pedido #${chat.orderNumber}. El bot le va a tomar otro aparte.`
         : 'El bot le escribe de una, pide solo lo que falte y crea el pedido cuando el cliente confirme.';
+    $('chat-order-pickup').checked = chat?.pickupAsked === true;
     $('chat-order-note').focus();
 }
 
@@ -302,7 +331,7 @@ $('chat-order-form').addEventListener('submit', async (event) => {
     const note = $('chat-order-note').value.trim();
     if (!waId || !note) return;
     // El chat queda abierto para ver lo que le escribe el bot.
-    if (await runAction(waId, 'order', { note }) && openChat === waId) {
+    if (await runAction(waId, 'order', { note, pickup: $('chat-order-pickup').checked }) && openChat === waId) {
         $('chat-order-note').value = '';
         showOrderForm(false);
     }

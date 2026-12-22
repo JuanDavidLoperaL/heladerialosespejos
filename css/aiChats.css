@@ -4,6 +4,7 @@
 .chats-title { margin: 0 0 4px; font-size: 24px; }
 .chats-hint { margin: 0 0 16px; color: #666; font-size: 14px; }
 .chats-error { background: #FCEBEB; color: #791F1F; border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.chats-notice { margin: 0 0 12px; background: #FAEEDA; color: #633806; border-radius: 8px; padding: 10px 14px; font-size: 14px; }
 .chats-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .chats-count { border-radius: 10px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: space-between; }
 .chats-count span { font-size: 13px; }
@@ -50,7 +51,9 @@
     width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 8px; padding: 10px;
     font: inherit; font-size: 16px; resize: vertical;
 }
-.chat-order-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.chat-order-pickup { display: flex; gap: 8px; align-items: center; margin-top: 8px; cursor: pointer; }
+.chat-order-pickup input { width: 18px; height: 18px; margin: 0; flex: none; }
+.chat-order-buttons { flex-wrap: wrap; display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
 .chat-msg { max-width: 82%; padding: 8px 11px; border-radius: 10px; font-size: 14px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-msg-in { align-self: flex-start; background: #fff; }
 .chat-msg-out { align-self: flex-end; background: #DCF3D0; }

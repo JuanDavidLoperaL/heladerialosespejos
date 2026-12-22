@@ -1,6 +1,6 @@
 import { logError, logInfo } from "./logger.js";
 
-export const APP_VERSION = "1.1.40";
+export const APP_VERSION = "1.1.41";
 
 export function checkAppVersion() {
     const savedVersion = localStorage.getItem("app_version");

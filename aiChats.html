@@ -10,6 +10,7 @@
     <h1 class="chats-title">💬 Conversaciones IA</h1>
     <p class="chats-hint">Chats de WhatsApp que atiende el bot. Para contestarle a un cliente, usa el WhatsApp de la heladería.</p>
     <p id="chats-error" class="chats-error" role="alert" hidden></p>
+    <p id="chats-notice" class="chats-notice" role="status" hidden></p>
 
     <div class="chats-counts">
         <div class="chats-count chats-red"><span>Requieren atención</span><strong id="count-attention">–</strong></div>
@@ -46,11 +47,21 @@
                 <p id="chat-order-hint" class="chat-order-hint"></p>
                 <textarea id="chat-order-note" rows="3" maxlength="600" required
                     placeholder="Ej: quiere 2 buñuelados para Laureles, paga en efectivo. Ya le expliqué lo del domicilio."></textarea>
+                <label class="chat-order-pickup"><input type="checkbox" id="chat-order-pickup"> Lo va a recoger en el punto (no se cobra domicilio)</label>
                 <div class="chat-order-buttons">
                     <button type="button" id="chat-order-cancel" class="chat-btn">Volver</button>
                     <button type="submit" id="chat-order-send" class="chat-btn chat-btn-main">Que el bot le escriba</button>
                 </div>
             </form>
+            <div id="chat-pickup" class="chat-order-form" hidden>
+                <strong>¿El cliente va a recoger el pedido?</strong>
+                <p class="chat-order-hint">Si lo recoge, el bot no le cobra el domicilio.</p>
+                <div class="chat-order-buttons">
+                    <button type="button" id="chat-pickup-back" class="chat-btn">Volver</button>
+                    <button type="button" id="chat-pickup-no" class="chat-btn">No, va a domicilio</button>
+                    <button type="button" id="chat-pickup-yes" class="chat-btn chat-btn-main">Sí, lo recoge</button>
+                </div>
+            </div>
             <div id="chat-modal-footer" class="chat-modal-footer">
                 <a id="chat-modal-wa" class="chat-btn" target="_blank" rel="noopener">Abrir en WhatsApp ↗</a>
                 <button type="button" id="chat-order-open" class="chat-btn">🍦 Que el bot tome el pedido</button>
