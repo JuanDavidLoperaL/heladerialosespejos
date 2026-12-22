@@ -17,6 +17,9 @@
 .chats-section-amber { color: #854F0B; }
 .chats-section-green { color: #3B6D11; }
 .chats-empty { color: #666; font-size: 14px; margin: 0; padding: 12px 0; }
+.chats-closed { margin-top: 24px; }
+.chats-closed summary { cursor: pointer; color: #555; font-size: 14px; padding: 6px 0; }
+.chats-closed .chats-hint { margin: 4px 0 8px; }
 .chat-row {
     display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; background: #fff;
     border: 1px solid #e5e5e5; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px;
