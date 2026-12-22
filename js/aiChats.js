@@ -83,11 +83,15 @@ const millis = (t) => t?.toMillis?.() ?? 0;
 
 function groups() {
     const now = Date.now();
-    const result = { attention: [...attention.values()], silent: [], bot: [] };
+    const result = { attention: [...attention.values()], silent: [], bot: [], closed: [] };
     for (const chat of recent.values()) {
         if (chat.status === 'attention') continue;
         const quiet = now - Math.max(millis(chat.lastBotAt), millis(chat.lastCustomerAt));
         if (now - millis(chat.updatedAt) > RECENT_MS) continue;
+        if (chat.closed) {
+            result.closed.push(chat);
+            continue;
+        }
         const silent = chat.waitingFor && quiet >= SILENT_AFTER_MS && quiet < SILENT_UNTIL_MS;
         (silent ? result.silent : result.bot).push(chat);
     }
@@ -95,6 +99,7 @@ function groups() {
     result.attention.sort((a, b) => millis(a.attentionAt) - millis(b.attentionAt));
     result.silent.sort((a, b) => millis(a.lastBotAt) - millis(b.lastBotAt));
     result.bot.sort((a, b) => millis(b.lastCustomerAt) - millis(a.lastCustomerAt));
+    result.closed.sort((a, b) => millis(b.closedAt) - millis(a.closedAt));
     return result;
 }
 
@@ -136,7 +141,6 @@ function rowHtml(chat, group) {
     const badge = {
         attention: ['chats-red', sentence(chat.reasonText || 'Atender chat')],
         silent: ['chats-amber', WAITING_LABELS[chat.waitingFor] ?? 'Sin respuesta'],
-        bot: null,
     }[group];
     const more = toNumber(chat.messagesWaiting);
     const lines = {
@@ -145,6 +149,7 @@ function rowHtml(chat, group) {
             `Esperando ${ago(chat.attentionAt)}` + (more > 0 ? ` · escribió ${more} ${more === 1 ? 'vez' : 'veces'} más` : ''),
         ],
         silent: [orderText(chat), `Sin respuesta ${ago(chat.lastBotAt)}`],
+        closed: [orderText(chat), `Lo quitó ${String(chat.closedBy ?? '').split('@')[0]} ${ago(chat.closedAt)}`],
         bot: [orderText(chat), chat.lastText ? `“${chat.lastText}”` : '', `Último mensaje ${ago(chat.lastCustomerAt)}`],
     }[group].filter(Boolean);
     const id = escapeHtml(chat.waId);
@@ -152,6 +157,9 @@ function rowHtml(chat, group) {
     const action = group === 'attention'
         ? `<button type="button" class="chat-btn chat-btn-main" data-action="attended" data-id="${id}" ${busy}>Ya lo atendí</button>`
         : `<button type="button" class="chat-btn" data-action="take" data-id="${id}" ${busy}>Atender yo</button>`;
+    const close = group === 'silent' || group === 'bot'
+        ? `<button type="button" class="chat-btn" data-action="close" data-id="${id}" ${busy} title="Sacarlo de la lista. Vuelve a salir si el cliente escribe.">Quitar</button>`
+        : '';
     return `<div class="chat-row">
         <div class="chat-row-main">
             <p class="chat-row-name">${escapeHtml(chatName(chat))} · ${escapeHtml(phoneText(chat.phone))}
@@ -160,6 +168,7 @@ function rowHtml(chat, group) {
         </div>
         <div class="chat-row-buttons">
             <button type="button" class="chat-btn" data-action="open" data-id="${id}">Ver chat</button>
+            ${close}
             ${action}
         </div>
     </div>`;
@@ -168,7 +177,8 @@ function rowHtml(chat, group) {
 const EMPTY = {
     attention: 'Nadie está esperando. 🎉',
     silent: 'Nadie ha dejado de responder.',
-    bot: 'No hay chats en las últimas 24 horas.',
+    bot: 'No hay chats del bot por ahora.',
+    closed: 'No hay chats quitados.',
 };
 
 const lastHtml = {};
@@ -183,6 +193,7 @@ function render() {
         // Solo se cambia si hay algo distinto, para no quitar un botón mientras lo tocan.
         if (html !== lastHtml[group]) $(`list-${group}`).innerHTML = lastHtml[group] = html;
     }
+    $('chats-closed').hidden = all.closed.length === 0;
     renderModalAction();
 }
 
