@@ -180,7 +180,9 @@ async function buildTicketBytes(order) {
     add(`TOTAL: $${Number(totalImpreso).toLocaleString('es-CO')}`, LF);
     add(ESC, [0x45, 0x00]);
 
-    if (!order.valorDomicilio) {
+    if (order.pickup && !order.valorDomicilio) {
+        add('*** RECOGE EN EL PUNTO ***', LF);
+    } else if (!order.valorDomicilio) {
         add('* Domicilio no incluido', LF);
     }
     add('--------------------------------', LF);

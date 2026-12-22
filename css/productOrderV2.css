@@ -3,6 +3,7 @@
     display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px;
     background: #E1F5EE; color: #085041; font-size: 12px; font-weight: normal; vertical-align: middle;
 }
+.pickup-tag { background: #FAEEDA; color: #633806; }
 .wa-link { display: inline-block; margin-left: 6px; color: #0F6E56; font-size: 15px; font-weight: bold; white-space: nowrap; vertical-align: middle; }
 .payment-band-slot:empty { display: none; }
 .pay-band {

@@ -115,6 +115,7 @@ function normalizeFirebaseOrder(docSnap) {
         // Calculado por el cliente al hacer el pedido (distancia real) — el empleado
         // lo ve prellenado en el campo de domicilio pero lo puede editar libremente.
         valorDomicilio: d.valorDomicilio ?? null,
+        pickup: d.pickup === true,   // lo recoge el cliente (bot de WhatsApp)
         order: Array.isArray(d.order) ? d.order : [],
         paymentStatus: d.paymentStatus ?? 'pendiente',
         source: d.source ?? 'web',
@@ -471,7 +472,7 @@ function buildTicket(order) {
 
     ticket.innerHTML = `
         <div class="ticket-header">
-            <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}${order.source === 'whatsapp' ? ' <span class="source-tag">WhatsApp</span>' : ''}</span>
+            <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}${order.source === 'whatsapp' ? ' <span class="source-tag">WhatsApp</span>' : ''}${order.pickup ? ' <span class="source-tag pickup-tag">🏪 Recoge</span>' : ''}</span>
             <span class="ticket-date">${date}</span>
         </div>
         <div class="ticket-row">
@@ -480,7 +481,8 @@ function buildTicket(order) {
         </div>
         <div class="ticket-row">
             <span class="ticket-label">Dirección</span>
-            <span class="ticket-value"><a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">${escapeHtml(order.customerAddress)} 🗺️</a></span>
+            <span class="ticket-value">${order.pickup ? `<strong>${escapeHtml(order.customerAddress)}</strong>`
+                : `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener">${escapeHtml(order.customerAddress)} 🗺️</a>`}</span>
         </div>
         ${order.customerApartmentTower ? `
         <div class="ticket-row">
