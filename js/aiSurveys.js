@@ -40,7 +40,7 @@ function answerHtml(a) {
     return `<div class="chat-row"><div class="chat-row-main surveys-answer">
         <p class="chat-row-name">${escapeHtml(a.name)}
             <span class="chat-badge chats-green">General: ${toNumber(a.scores?.general)}</span></p>
-        <p class="chat-row-time">Pedido #${escapeHtml(a.orderNumber)}${a.test ? ' (de prueba)' : ''} · ${escapeHtml(when)}</p>
+        <p class="chat-row-time">Pedido #${escapeHtml(a.orderNumber)} · ${escapeHtml(when)}</p>
         <p>${QUESTIONS.map(q => `${q.label} ${toNumber(a.scores?.[q.key])}`).join(' · ')}</p>
         ${comment('Le gustó:', a.liked)}
         ${comment('Por mejorar:', a.improve)}
