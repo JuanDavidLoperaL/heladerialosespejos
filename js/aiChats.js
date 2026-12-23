@@ -194,7 +194,7 @@ function renderTrial() {
         : `Grupo de prueba · ${people(list.length)}`;
     $('trial-hint').textContent = open
         ? 'La lista no se usa mientras esté abierto. Si vuelves a la prueba, solo les contesta a estas personas.'
-        : 'El bot solo les contesta a estas personas, a Juan y a Vanesa. A los demás clientes los atienden ustedes. Los pedidos que haga el grupo por el chat son de prueba: no se preparan ni salen en Ver pedidos.';
+        : 'El bot solo les contesta a estas personas, a Juan y a Vanesa. A los demás clientes los atienden ustedes. Los pedidos del grupo son de verdad: salen en Ver pedidos, se preparan y se cobran como los de cualquier cliente. Al terminar cada uno les llega la encuesta.';
     $('trial-form').hidden = $('trial-open-box').hidden = !isAdmin;
     $('trial-list').innerHTML = list.length === 0 ? '<p class="chats-empty">Todavía no hay nadie en el grupo.</p>'
         : list.map(t => `<div class="trial-person">
@@ -257,7 +257,7 @@ $('trial-open').addEventListener('click', () => {
     $('trial-confirm-title').textContent = open ? '¿Volver a la prueba?' : '¿Abrir el bot a todos los clientes?';
     $('trial-confirm-text').textContent = open
         ? 'El bot deja de contestarles a los clientes: solo les contesta a Juan, a Vanesa y al grupo de prueba.'
-        : 'Desde ya les contesta a todos los que escriban al WhatsApp de la heladería. Los pedidos del grupo de prueba también pasan a ser de verdad.';
+        : 'Desde ya les contesta a todos los que escriban al WhatsApp de la heladería. Ya no se mandan encuestas.';
     $('trial-yes').textContent = open ? 'Sí, volver a la prueba' : 'Sí, abrirlo a todos';
     $('trial-confirm').hidden = false;
     $('trial-yes').focus();
@@ -324,7 +324,7 @@ const sentence = (text) => {
 function orderText(chat) {
     const total = toNumber(chat.total);
     return [
-        chat.orderNumber ? `Pedido ${chat.testOrder ? 'de PRUEBA ' : ''}#${chat.orderNumber}` : '',
+        chat.orderNumber ? `Pedido #${chat.orderNumber}` : '',
         total > 0 ? `$${total.toLocaleString('es-CO')}` : '',
     ].filter(Boolean).join(' · ');
 }
