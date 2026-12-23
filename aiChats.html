@@ -12,6 +12,29 @@
     <p id="chats-error" class="chats-error" role="alert" hidden></p>
     <p id="chats-notice" class="chats-notice" role="status" hidden></p>
 
+    <!-- Interruptor del bot para todos los clientes -->
+    <div id="bot-bar" class="bot-bar" hidden>
+        <div role="status">
+            <p id="bot-title" class="bot-title"></p>
+            <p id="bot-detail"></p>
+        </div>
+        <button type="button" id="bot-toggle" class="chat-btn"></button>
+    </div>
+    <form id="bot-form" class="bot-form" hidden>
+        <strong id="bot-form-title"></strong>
+        <p id="bot-form-text" class="chat-order-hint"></p>
+        <fieldset id="bot-reasons">
+            <legend>¿Por qué lo apagas?</legend>
+            <label><input type="radio" name="bot-reason" value="sin_uso" checked> No lo vamos a usar por ahora</label>
+            <label><input type="radio" name="bot-reason" value="contesta_mal"> Está contestando mal</label>
+            <label><input type="radio" name="bot-reason" value="otro"> Otro motivo</label>
+        </fieldset>
+        <div class="chat-order-buttons">
+            <button type="button" id="bot-cancel" class="chat-btn">Volver</button>
+            <button type="submit" id="bot-confirm" class="chat-btn chat-btn-main"></button>
+        </div>
+    </form>
+
     <div class="chats-counts">
         <div class="chats-count chats-red"><span>Requieren atención</span><strong id="count-attention">–</strong></div>
         <div class="chats-count chats-amber"><span>Dejaron de responder</span><strong id="count-silent">–</strong></div>

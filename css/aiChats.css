@@ -12,6 +12,16 @@
 .chats-red { background: #FCEBEB; color: #791F1F; }
 .chats-amber { background: #FAEEDA; color: #633806; }
 .chats-green { background: #EAF3DE; color: #27500A; }
+.bot-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+.bot-bar p { margin: 0; font-size: 14px; line-height: 1.45; }
+.bot-bar .bot-title { font-size: 17px; font-weight: bold; }
+.bot-form { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; font-size: 15px; }
+.bot-form fieldset { border: 0; margin: 0; padding: 0; }
+.bot-form legend { padding: 0; margin-bottom: 4px; font-size: 14px; }
+.bot-form label { display: flex; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; cursor: pointer; }
+.bot-form input { width: 18px; height: 18px; margin: 0; flex: none; }
+.chat-btn.chat-btn-danger { background: #A32D2D; border-color: #A32D2D; color: #fff; }
+.chat-btn.chat-btn-danger:hover { background: #791F1F; }
 .chats-section { font-size: 16px; margin: 24px 0 8px; }
 .chats-section-red { color: #A32D2D; }
 .chats-section-amber { color: #854F0B; }
