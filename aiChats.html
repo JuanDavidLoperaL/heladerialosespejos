@@ -35,6 +35,31 @@
         </div>
     </form>
 
+    <!-- Grupo de prueba: a quién le contesta mientras no esté abierto a todos -->
+    <details id="trial" class="trial" hidden>
+        <summary id="trial-summary"></summary>
+        <p id="trial-hint" class="chat-order-hint"></p>
+        <form id="trial-form" class="trial-form" novalidate>
+            <label>Nombre <input type="text" id="trial-name" maxlength="60" autocomplete="off"></label>
+            <label>Celular <input type="tel" id="trial-phone" maxlength="20" autocomplete="off" placeholder="300 123 4567"></label>
+            <button type="submit" id="trial-add" class="chat-btn chat-btn-main">Agregar</button>
+        </form>
+        <p id="trial-error" class="chats-error" role="alert" hidden></p>
+        <div id="trial-list"></div>
+        <div id="trial-open-box" class="trial-open">
+            <p id="trial-open-text"></p>
+            <button type="button" id="trial-open" class="chat-btn"></button>
+        </div>
+        <div id="trial-confirm" class="bot-form" hidden>
+            <strong id="trial-confirm-title"></strong>
+            <p id="trial-confirm-text" class="chat-order-hint"></p>
+            <div class="chat-order-buttons">
+                <button type="button" id="trial-back" class="chat-btn">Volver</button>
+                <button type="button" id="trial-yes" class="chat-btn chat-btn-main"></button>
+            </div>
+        </div>
+    </details>
+
     <div class="chats-counts">
         <div class="chats-count chats-red"><span>Requieren atención</span><strong id="count-attention">–</strong></div>
         <div class="chats-count chats-amber"><span>Dejaron de responder</span><strong id="count-silent">–</strong></div>

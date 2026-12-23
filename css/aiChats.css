@@ -22,6 +22,26 @@
 .bot-form input { width: 18px; height: 18px; margin: 0; flex: none; }
 .chat-btn.chat-btn-danger { background: #A32D2D; border-color: #A32D2D; color: #fff; }
 .chat-btn.chat-btn-danger:hover { background: #791F1F; }
+.trial { background: #fff; border: 1px solid #ccc; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 14px; }
+.trial summary { cursor: pointer; font-size: 16px; font-weight: bold; }
+.trial-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0; }
+.trial-form label { flex: 1; min-width: 150px; }
+.trial-form input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border: 1px solid #aaa; border-radius: 8px; font: inherit; font-size: 16px; }
+.trial-person { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid #e5e5e5; overflow-wrap: anywhere; }
+.trial-open { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid #e5e5e5; padding: 12px 0 4px; }
+.trial-open p { margin: 0; flex: 1; min-width: 200px; color: #666; }
+.trial .bot-form { margin: 10px 0 4px; }
+.surveys-averages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+.surveys-average { background: #F1F1F1; border-radius: 10px; padding: 12px 16px; }
+.surveys-average span { display: block; font-size: 13px; }
+.surveys-average strong { font-size: 26px; }
+.surveys-average.surveys-average-main { grid-column: 1 / -1; background: #EAF3DE; }
+.surveys-average-main span { font-size: 15px; }
+.surveys-average-main strong { font-size: 40px; }
+.surveys-average small { display: block; color: #555; }
+.surveys-average-main strong small { display: inline; color: inherit; font-size: 16px; font-weight: normal; }
+.surveys-answer p { margin-bottom: 6px; }
+.surveys-comment { white-space: pre-line; }
 .chats-section { font-size: 16px; margin: 24px 0 8px; }
 .chats-section-red { color: #A32D2D; }
 .chats-section-amber { color: #854F0B; }
@@ -77,6 +97,7 @@
     background: #C62828; color: #fff; font-size: 12px; font-weight: bold; text-align: center; box-sizing: border-box;
 }
 @media (max-width: 600px) {
+    .surveys-averages { grid-template-columns: repeat(2, 1fr); }
     .chats { padding: 12px; }
     .chats-count { padding: 10px; }
     .chats-count span { font-size: 12px; }
