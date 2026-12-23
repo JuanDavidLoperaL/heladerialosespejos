@@ -1,7 +1,7 @@
 import { app, db } from "./firebase.js";
 import { escapeHtml, toNumber } from "./safeHtml.js";
 import {
-    collection, onSnapshot, query, where, orderBy, limitToLast, Timestamp,
+    collection, doc, onSnapshot, query, where, orderBy, limitToLast, Timestamp,
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-functions.js";
 
@@ -9,6 +9,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 // bot. Se lee en vivo de whatsappPanel (un resumen por chat que escribe el bot). Los botones
 // pasan por la Cloud Function whatsappChatAction.
 const chatAction = httpsCallable(getFunctions(app, 'us-central1'), 'whatsappChatAction');
+const botSwitch = httpsCallable(getFunctions(app, 'us-central1'), 'whatsappBotSwitch');
 
 const MINUTE = 60 * 1000;
 const SILENT_AFTER_MS = 15 * MINUTE;       // sin contestar algo que falta → "dejó de responder"
@@ -77,6 +78,96 @@ function showNotice(text) {
     $('chats-notice').textContent = text;
     $('chats-notice').hidden = !text;
 }
+
+// ── Interruptor del bot ──────────────────────────────────────────────────────
+// whatsappBot/settings: si no existe o no dice nada, el bot está prendido.
+const OFF_REASONS = {
+    sin_uso: 'No lo vamos a usar por ahora',
+    contesta_mal: 'Está contestando mal',
+    otro: 'Otro motivo',
+};
+let bot = null;             // null mientras no se sabe
+let switching = false;
+
+cleanups.push(onSnapshot(doc(db, 'whatsappBot', 'settings'), (snap) => {
+    bot = snap.data({ serverTimestamps: 'estimate' }) ?? {};
+    closeBotForm();         // si alguien más lo cambió, la pregunta ya no aplica
+    renderBot();
+}, (error) => {
+    console.error('No se pudo leer si el bot está prendido', error);
+    showError('No se pudo saber si el bot está prendido. Recarga la página; si sigue igual, avísale al administrador.');
+}));
+
+const botIsOn = () => bot?.enabled !== false;
+
+function dayAndTime(t) {
+    if (!millis(t)) return '';
+    const date = new Date(millis(t));
+    const time = date.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    const today = date.toDateString() === new Date().toDateString();
+    return `${today ? 'hoy' : `el ${date.toLocaleDateString('es-CO', { day: 'numeric', month: 'long' })}`} a las ${time}`;
+}
+
+function renderBot() {
+    if (!root.isConnected || !bot) return;
+    const on = botIsOn();
+    const noCredit = !on && bot.offReason === 'sin_saldo';
+    const who = String(bot.changedBy ?? '').split('@')[0].replace(/^./, c => c.toUpperCase());
+    const when = dayAndTime(bot.changedAt);
+    $('bot-bar').className = `bot-bar ${on ? 'chats-green' : noCredit ? 'chats-amber' : 'chats-red'}`;
+    $('bot-title').textContent = on ? '🟢 El bot está prendido'
+        : noCredit ? '⚠️ El bot se apagó solo: se acabó el saldo de la IA' : '🔴 El bot está apagado';
+    $('bot-detail').textContent = on ? 'Les contesta a los clientes por WhatsApp.'
+        : noCredit ? `Se apagó ${when} · Contesten ustedes por WhatsApp. Recarga el saldo y después préndelo aquí.`
+            : [`Lo apagó ${who || 'alguien'} ${when}`.trim(), OFF_REASONS[bot.offReason],
+                'Contesten ustedes por WhatsApp.'].filter(Boolean).join(' · ');
+    $('bot-toggle').textContent = switching ? 'Guardando…' : on ? 'Apagar el bot' : 'Prender el bot';
+    $('bot-toggle').disabled = $('bot-confirm').disabled = switching;
+    $('bot-bar').hidden = false;
+}
+
+function closeBotForm() {
+    $('bot-form').hidden = true;
+}
+
+$('bot-toggle').addEventListener('click', () => {
+    const on = botIsOn();
+    $('bot-form-title').textContent = on ? '¿Apagar el bot?' : '¿Prender el bot?';
+    $('bot-form-text').textContent = on
+        ? 'Deja de contestarles a todos los clientes. Ustedes tienen que responder desde WhatsApp.'
+        : 'Vuelve a contestarles a los clientes que escriban desde ahora. No responde lo que llegó mientras estaba apagado.';
+    $('bot-reasons').hidden = !on;
+    $('bot-confirm').textContent = on ? 'Sí, apagarlo' : 'Sí, prenderlo';
+    $('bot-confirm').className = `chat-btn ${on ? 'chat-btn-danger' : 'chat-btn-main'}`;
+    $('bot-form').hidden = false;
+    $('bot-confirm').focus();
+});
+$('bot-cancel').addEventListener('click', () => {
+    closeBotForm();
+    $('bot-toggle').focus();
+});
+$('bot-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (switching) return;
+    const enabled = !botIsOn();
+    const reason = new FormData($('bot-form')).get('bot-reason');
+    switching = true;
+    showError('');
+    renderBot();
+    try {
+        await botSwitch(enabled ? { enabled } : { enabled, reason });
+        if (root.isConnected) closeBotForm();
+    } catch (error) {
+        console.error('No se pudo cambiar el bot', error);
+        if (root.isConnected) {
+            showError(error.code === 'functions/permission-denied' ? error.message
+                : `No se pudo ${enabled ? 'prender' : 'apagar'} el bot. Revisa el internet e intenta otra vez.`);
+        }
+    } finally {
+        switching = false;
+        renderBot();
+    }
+});
 
 // ── Grupos ───────────────────────────────────────────────────────────────────
 const millis = (t) => t?.toMillis?.() ?? 0;
