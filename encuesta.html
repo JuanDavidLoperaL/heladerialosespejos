@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
+    <title>¿Cómo te fue con tu pedido? - Los Espejos Heladería</title>
+    <link rel="icon" href="images/logo.png">
+    <link rel="stylesheet" href="css/encuesta.css?v=1.1.44">
+</head>
+<body>
+    <main class="survey">
+        <img src="images/logo.png" alt="Los Espejos Heladería" class="survey-logo">
+        <p id="survey-status" class="survey-status" role="status">Cargando…</p>
+
+        <form id="survey-form" hidden novalidate>
+            <h1>¿Cómo te fue con tu pedido?</h1>
+            <p class="survey-hint">Nos ayudas a mejorar el WhatsApp de Los Espejos. Es un minuto.</p>
+
+            <label for="survey-order">Número del pedido</label>
+            <input type="text" id="survey-order" readonly>
+
+            <label for="survey-name">Tu nombre</label>
+            <input type="text" id="survey-name" maxlength="80" autocomplete="name">
+
+            <div id="survey-scores"></div>
+
+            <label for="survey-liked">¿Qué te gustó?</label>
+            <textarea id="survey-liked" rows="3" maxlength="1500"></textarea>
+
+            <label for="survey-improve">¿Qué no te gustó y debemos mejorar?</label>
+            <textarea id="survey-improve" rows="3" maxlength="1500"></textarea>
+
+            <div id="survey-general"></div>
+
+            <p id="survey-error" class="survey-error" role="alert" hidden></p>
+            <button type="submit" id="survey-send">Enviar</button>
+        </form>
+    </main>
+    <script type="module" src="js/encuesta.js?v=1.1.44"></script>
+</body>
+</html>

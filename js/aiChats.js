@@ -10,6 +10,7 @@ import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/
 // pasan por la Cloud Function whatsappChatAction.
 const chatAction = httpsCallable(getFunctions(app, 'us-central1'), 'whatsappChatAction');
 const botSwitch = httpsCallable(getFunctions(app, 'us-central1'), 'whatsappBotSwitch');
+const trialAction = httpsCallable(getFunctions(app, 'us-central1'), 'whatsappTrial');
 
 const MINUTE = 60 * 1000;
 const SILENT_AFTER_MS = 15 * MINUTE;       // sin contestar algo que falta → "dejó de responder"
@@ -91,6 +92,7 @@ let switching = false;
 
 cleanups.push(onSnapshot(doc(db, 'whatsappBot', 'settings'), (snap) => {
     bot = snap.data({ serverTimestamps: 'estimate' }) ?? {};
+    renderTrial();
     closeBotForm();         // si alguien más lo cambió, la pregunta ya no aplica
     renderBot();
 }, (error) => {
@@ -117,7 +119,8 @@ function renderBot() {
     $('bot-bar').className = `bot-bar ${on ? 'chats-green' : noCredit ? 'chats-amber' : 'chats-red'}`;
     $('bot-title').textContent = on ? '🟢 El bot está prendido'
         : noCredit ? '⚠️ El bot se apagó solo: se acabó el saldo de la IA' : '🔴 El bot está apagado';
-    $('bot-detail').textContent = on ? 'Les contesta a los clientes por WhatsApp.'
+    $('bot-detail').textContent = on ? (bot.openToAll === true ? 'Les contesta a todos los clientes por WhatsApp.'
+        : `Está en prueba: solo les contesta a Juan, a Vanesa y al grupo de prueba (${people(testers().length)}).`)
         : noCredit ? `Se apagó ${when} · Contesten ustedes por WhatsApp. Recarga el saldo y después préndelo aquí.`
             : [`Lo apagó ${who || 'alguien'} ${when}`.trim(), OFF_REASONS[bot.offReason],
                 'Contesten ustedes por WhatsApp.'].filter(Boolean).join(' · ');
@@ -167,6 +170,105 @@ $('bot-form').addEventListener('submit', async (event) => {
         switching = false;
         renderBot();
     }
+});
+
+// ── Grupo de prueba ──────────────────────────────────────────────────────────
+// whatsappBot/settings: `testers` (a quién le contesta) y `openToAll`. Lo cambia solo un
+// admin, con la Cloud Function whatsappTrial; los demás lo ven.
+const isAdmin = window.currentUserRole === 'admin';
+let trialBusy = false;
+
+const testers = () => (Array.isArray(bot?.testers) ? bot.testers : []);
+const people = (n) => `${n} ${n === 1 ? 'persona' : 'personas'}`;
+
+function trialError(text) {
+    $('trial-error').textContent = text;
+    $('trial-error').hidden = !text;
+}
+
+function renderTrial() {
+    if (!root.isConnected || !bot) return;
+    const open = bot.openToAll === true;
+    const list = testers();
+    $('trial-summary').textContent = open ? 'El bot está abierto a todos los clientes'
+        : `Grupo de prueba · ${people(list.length)}`;
+    $('trial-hint').textContent = open
+        ? 'La lista no se usa mientras esté abierto. Si vuelves a la prueba, solo les contesta a estas personas.'
+        : 'El bot solo les contesta a estas personas, a Juan y a Vanesa. A los demás clientes los atienden ustedes. Los pedidos que haga el grupo por el chat son de prueba: no se preparan ni salen en Ver pedidos.';
+    $('trial-form').hidden = $('trial-open-box').hidden = !isAdmin;
+    $('trial-list').innerHTML = list.length === 0 ? '<p class="chats-empty">Todavía no hay nadie en el grupo.</p>'
+        : list.map(t => `<div class="trial-person">
+            <span><strong>${escapeHtml(t.name)}</strong> · ${escapeHtml(phoneText(String(t.waId).replace(/^57/, '')))}</span>
+            ${isAdmin ? `<button type="button" class="chat-btn" data-remove="${escapeHtml(t.waId)}" aria-label="Quitar a ${escapeHtml(t.name)}">Quitar</button>` : ''}
+        </div>`).join('');
+    $('trial-open-text').textContent = open ? '¿Quieres volver a probar solo con el grupo?'
+        : 'Cuando el bot esté listo, ábrelo a todos los clientes. No hay que agregarlos uno por uno.';
+    $('trial-open').textContent = open ? 'Volver a la prueba' : 'Abrir a todos los clientes';
+    $('trial').querySelectorAll('button').forEach(b => { b.disabled = trialBusy; });
+    $('trial').hidden = false;
+}
+
+async function changeTrial(data) {
+    if (trialBusy) return false;
+    trialBusy = true;
+    trialError('');
+    renderTrial();
+    try {
+        await trialAction(data);
+        return true;
+    } catch (error) {
+        console.error('No se pudo cambiar el grupo de prueba', error);
+        const known = ['functions/invalid-argument', 'functions/already-exists', 'functions/resource-exhausted',
+            'functions/permission-denied'].includes(error.code);
+        if (root.isConnected) trialError(known ? error.message : 'No se pudo guardar. Revisa el internet e intenta otra vez.');
+        return false;
+    } finally {
+        trialBusy = false;
+        renderTrial();
+    }
+}
+
+$('trial-form').addEventListener('input', () => trialError(''));
+$('trial-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = $('trial-name').value.trim();
+    const phone = $('trial-phone').value.replace(/\D/g, '').replace(/^57(?=\d{10}$)/, '');
+    if (!name) {
+        trialError('Escribe el nombre.');
+        $('trial-name').focus();
+        return;
+    }
+    if (!/^3\d{9}$/.test(phone)) {
+        trialError('El celular debe tener 10 números y empezar por 3.');
+        $('trial-phone').focus();
+        return;
+    }
+    if (await changeTrial({ action: 'add', name, phone }) && root.isConnected) {
+        $('trial-form').reset();
+        $('trial-name').focus();
+    }
+});
+$('trial-list').addEventListener('click', (event) => {
+    const waId = event.target.closest('[data-remove]')?.dataset.remove;
+    if (waId) changeTrial({ action: 'remove', waId });
+});
+$('trial-open').addEventListener('click', () => {
+    const open = bot.openToAll === true;
+    $('trial-confirm-title').textContent = open ? '¿Volver a la prueba?' : '¿Abrir el bot a todos los clientes?';
+    $('trial-confirm-text').textContent = open
+        ? 'El bot deja de contestarles a los clientes: solo les contesta a Juan, a Vanesa y al grupo de prueba.'
+        : 'Desde ya les contesta a todos los que escriban al WhatsApp de la heladería. Los pedidos del grupo de prueba también pasan a ser de verdad.';
+    $('trial-yes').textContent = open ? 'Sí, volver a la prueba' : 'Sí, abrirlo a todos';
+    $('trial-confirm').hidden = false;
+    $('trial-yes').focus();
+});
+$('trial-back').addEventListener('click', () => {
+    $('trial-confirm').hidden = true;
+    $('trial-open').focus();
+});
+$('trial-yes').addEventListener('click', async () => {
+    await changeTrial({ action: 'open', open: bot.openToAll !== true });
+    if (root.isConnected) $('trial-confirm').hidden = true;
 });
 
 // ── Grupos ───────────────────────────────────────────────────────────────────
@@ -222,7 +324,7 @@ const sentence = (text) => {
 function orderText(chat) {
     const total = toNumber(chat.total);
     return [
-        chat.orderNumber ? `Pedido #${chat.orderNumber}` : '',
+        chat.orderNumber ? `Pedido ${chat.testOrder ? 'de PRUEBA ' : ''}#${chat.orderNumber}` : '',
         total > 0 ? `$${total.toLocaleString('es-CO')}` : '',
     ].filter(Boolean).join(' · ');
 }

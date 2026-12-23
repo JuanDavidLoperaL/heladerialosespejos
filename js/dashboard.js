@@ -19,6 +19,7 @@ const btnFlyer               = document.getElementById('btn-flyer');
 const btnEquipo              = document.getElementById('btn-equipo');
 const btnRifa                = document.getElementById('btn-rifa');
 const btnAiChats             = document.getElementById('btn-ai-chats');
+const btnAiSurveys           = document.getElementById('btn-ai-surveys');
 const btnPos                 = document.getElementById('btn-pos');
 
 // Punto de venta (POS) del punto principal: sitio aparte (repo privado heladeria-pos, Firebase
@@ -159,6 +160,7 @@ const pages = {
     flyer              : { html: 'flyerManagement.html',      js: 'js/flyerManagement.js'     },
     equipo             : { html: 'teamManagement.html',       js: 'js/teamManagement.js'      },
     aiChats            : { html: 'aiChats.html',              js: 'js/aiChats.js'             },
+    aiSurveys          : { html: 'aiSurveys.html',            js: 'js/aiSurveys.js'           },
     rifa               : { html: 'raffle.html',               js: 'js/raffle.js'              }
 };
 
@@ -251,6 +253,7 @@ const PAGE_BUTTONS = {
     inProcessOrders:    btnInProcessOrders,
     completedOrders:    btnCompletedOrders,
     aiChats:            btnAiChats,
+    aiSurveys:          btnAiSurveys,
     payrollManagement:  btnPayrollManagement,
     analiticas:         btnAnaliticas,
     financialReporting: btnFinancialReporting,
@@ -357,6 +360,11 @@ btnPos.addEventListener('click', () => {
 btnAiChats.addEventListener('click', () => {
     loadPage('aiChats');
     setActive(btnAiChats);
+});
+
+btnAiSurveys.addEventListener('click', () => {
+    loadPage('aiSurveys');
+    setActive(btnAiSurveys);
 });
 
 btnRifa.addEventListener('click', () => {
