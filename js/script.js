@@ -317,20 +317,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         let cardsHTML = availableCards.map(card => {
             return `
-                <div class="product-card" 
+                <div class="product-card${card.photo ? ' has-photo' : ''}"
                     data-bolas="${card.bolas}"
                     data-toppings="${card.toppings}"
                     data-sauces="${card.hasSauces}" 
                     data-price="${card.price.replace(/\./g, '')}"
                     data-title="${card.title}" 
                     data-ingredients="${card.ingredients}" 
-                    data-image="${card.image}"
+                    data-image="${card.photo ? card.photo.src : card.image}"
                     data-has-additions="${card.hasAdditions}"
                     >
-                    
+                    ${card.photo ? `<img class="product-card-img" src="${card.photo.src}" width="${card.photo.w}" height="${card.photo.h}" alt="${card.title}" loading="lazy" decoding="async" onerror="this.closest('.product-card').classList.remove('has-photo'); this.remove()">` : ''}
                     <h3>${card.title}</h3>
-                    <p><strong>Ingredientes: </strong> ${card.ingredients}</p>
-                    <p><strong>Valor:</strong> $${card.price}</p>
+                    <p class="product-card-ingredients"><strong>Ingredientes: </strong> ${card.ingredients}</p>
+                    <p class="product-card-price">$${card.price}</p>
                     <button class="select-btn">Seleccionar</button>
                 </div>
             `;
@@ -347,16 +347,13 @@ document.addEventListener('DOMContentLoaded', function () {
         // Agregar event listeners para los botones "Seleccionar"
         document.querySelectorAll('.select-btn').forEach(btn => {
             btn.addEventListener('click', function () {
-                // Mostrar overlay
+                // Mostrar "cargando" solo mientras se arma la ventana del producto
                 const overlay = document.getElementById('loading-overlay');
                 overlay.style.display = 'flex';
-
-                // Ocultar después de 2 segundos
-                setTimeout(() => {
-                    overlay.style.display = 'none';
-                }, 2000);
+                const hideOverlay = () => { overlay.style.display = 'none'; };
+                setTimeout(hideOverlay, 2000); // respaldo por si algo falla
                 const card = this.closest('.product-card');
-                openFlavorSelection(
+                Promise.resolve(openFlavorSelection(
                     card.dataset.title,
                     card.dataset.ingredients,
                     parseInt(card.dataset.bolas),
@@ -365,7 +362,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     card.dataset.price,
                     card.dataset.image,
                     card.dataset.hasAdditions
-                );
+                )).finally(hideOverlay);
             });
         });
     }
@@ -421,7 +418,9 @@ document.addEventListener('DOMContentLoaded', function () {
         modal.innerHTML = `
       <div class="modal-content">
           <span class="close-modal">&times;</span>
-          <img src="${image}" alt="${title}" class="modal-product-image">
+          <div class="modal-photo${String(image).startsWith('images/menu/') ? '' : ' is-cutout'}" style="--photo: url('${new URL(image, location.href).href}')">
+            <img src="${image}" alt="${title}" class="modal-product-image">
+          </div>
           <h2>${title}</h2>
           
           <div class="ingredients-section">
@@ -737,10 +736,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    async function saveOrderToFirebase(orderData) {
-        await authReady;
+    // El número se crea antes de armar el mensaje de WhatsApp, para que el mensaje
+    // lo lleve ("*Pedido #XXXX*") y el bot encuentre el pedido exacto.
+    function newOrderId() {
         const orderNumber = crypto.randomUUID();
-        const displayNumber = orderNumber.split('-')[0].toUpperCase();
+        return { orderNumber, displayNumber: orderNumber.split('-')[0].toUpperCase() };
+    }
+
+    async function saveOrderToFirebase(orderData, ids = newOrderId()) {
+        await authReady;
+        const { orderNumber, displayNumber } = ids;
 
         const orderDoc = {
             createdAt: serverTimestamp(),
@@ -1173,7 +1178,8 @@ document.addEventListener('DOMContentLoaded', function () {
             sendWhatsappBtn.disabled = true;
             sendWhatsappBtn.textContent = '⏳ Procesando pedido...';
 
-            const whatsappMessage = generateWhatsAppMessage();
+            const orderIds        = newOrderId();
+            const whatsappMessage = generateWhatsAppMessage(saveOrderEnabled ? orderIds.displayNumber : null);
             const encodedMessage  = encodeURIComponent(whatsappMessage);
             const whatsappUrl     = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
 
@@ -1191,7 +1197,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (saveOrderEnabled) {
                 try {
                     await Promise.race([
-                        saveOrderToFirebase(currentOrder),
+                        saveOrderToFirebase(currentOrder, orderIds),
                         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000))
                     ]);
                 } catch (error) {
@@ -1216,8 +1222,11 @@ document.addEventListener('DOMContentLoaded', function () {
         sendWhatsappBtn.addEventListener('click', submitOrder);
     }
 
-    function generateWhatsAppMessage() {
+    function generateWhatsAppMessage(displayNumber = null) {
         let message = `¡Hola! Quiero hacer un pedido en la Heladeria Los Espejos:\n\n`;
+        if (displayNumber) {
+            message += `*Pedido #${displayNumber}*\n\n`;
+        }
         if (scheduleOrderBefore12 && isBeforeOpening()) {
             message += `⏰ *PEDIDO AGENDADO* — La distribución de productos comienza a la 1:00 PM.\n\n`;
         } else if (scheduleOrderAfter7_40 && isAfterClosing()) {

@@ -163,6 +163,8 @@ async function buildTicketBytes(order) {
 
     add('--------------------------------', LF);
     add(`Pago : ${order.paymentMethod}`, LF);
+    // Ver pedidos V2: devuelta / comprobante. La V1 no las manda y el ticket sale igual.
+    if (Array.isArray(order.paymentLines)) order.paymentLines.forEach(line => add(String(line), LF));
 
     // Mostrar subtotal + domicilio si aplica
     if (order.valorDomicilio) {
@@ -178,7 +180,9 @@ async function buildTicketBytes(order) {
     add(`TOTAL: $${Number(totalImpreso).toLocaleString('es-CO')}`, LF);
     add(ESC, [0x45, 0x00]);
 
-    if (!order.valorDomicilio) {
+    if (order.pickup && !order.valorDomicilio) {
+        add('*** RECOGE EN EL PUNTO ***', LF);
+    } else if (!order.valorDomicilio) {
         add('* Domicilio no incluido', LF);
     }
     add('--------------------------------', LF);

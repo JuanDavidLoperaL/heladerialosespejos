@@ -4,19 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Los Espejos Heladería - Dashboard</title>
-    <link rel="stylesheet" href="css/dashboard.css?v=1.1.32">
-    <link rel="stylesheet" href="css/productOrder.css?v=1.1.32">
-    <link rel="stylesheet" href="css/businessAnalytics.css?v=1.1.32">
-    <link rel="stylesheet" href="css/howToDoIt.css?v=1.1.32">
-    <link rel="stylesheet" href="css/payrollManagement.css?v=1.1.32">
-    <link rel="stylesheet" href="css/completed-orders.css?v=1.1.32">
-    <link rel="stylesheet" href="css/financialReporting.css?v=1.1.32">
-    <link rel="stylesheet" href="css/in-process-orders.css?v=1.1.32">
-    <link rel="stylesheet" href="css/reglamentoInterno.css?v=1.1.32">
-    <link rel="stylesheet" href="css/flyerManagement.css?v=1.1.32">
-    <link rel="stylesheet" href="css/teamManagement.css?v=1.1.32">
-    <link rel="stylesheet" href="css/raffle.css?v=1.1.32">
-    <link rel="stylesheet" href="css/trainingManagement.css?v=1.1.32">
+    <link rel="stylesheet" href="css/dashboard.css?v=1.1.45">
+    <link rel="stylesheet" href="css/productOrder.css?v=1.1.45">
+    <link rel="stylesheet" href="css/productOrderV2.css?v=1.1.45">
+    <link rel="stylesheet" href="css/businessAnalytics.css?v=1.1.45">
+    <link rel="stylesheet" href="css/analyticsV2.css?v=1.1.45">
+    <link rel="stylesheet" href="css/howToDoIt.css?v=1.1.45">
+    <link rel="stylesheet" href="css/payrollManagement.css?v=1.1.45">
+    <link rel="stylesheet" href="css/completed-orders.css?v=1.1.45">
+    <link rel="stylesheet" href="css/financialReporting.css?v=1.1.45">
+    <link rel="stylesheet" href="css/in-process-orders.css?v=1.1.45">
+    <link rel="stylesheet" href="css/reglamentoInterno.css?v=1.1.45">
+    <link rel="stylesheet" href="css/flyerManagement.css?v=1.1.45">
+    <link rel="stylesheet" href="css/teamManagement.css?v=1.1.45">
+    <link rel="stylesheet" href="css/raffle.css?v=1.1.45">
+    <link rel="stylesheet" href="css/aiChats.css?v=1.1.45">
+    <link rel="stylesheet" href="css/trainingManagement.css?v=1.1.45">
 </head>
 <body style="visibility: hidden;"><!-- dashboard.js lo muestra tras validar acceso -->
 
@@ -41,6 +44,16 @@
                     </button>
                 </li>
                 <li>
+                    <button class="menu-btn" id="btn-ai-chats">
+                        💬 Conversaciones IA<span id="ai-chats-badge" class="chats-menu-badge" hidden></span>
+                    </button>
+                </li>
+                <li>
+                    <button class="menu-btn" id="btn-ai-surveys">
+                        📝 Encuestas IA
+                    </button>
+                </li>
+                <li>
                     <button class="menu-btn" id="btn-payroll-management">
                         💰 nómina
                     </button>
@@ -53,6 +66,11 @@
                 <li>
                     <button class="menu-btn" id="btn-financial-reporting">
                         💰 Reporte Financiero
+                    </button>
+                </li>
+                <li>
+                    <button class="menu-btn" id="btn-pos" style="display: none;" title="Abre el punto de venta del punto principal en otra pestaña">
+                        🛒 Punto de venta ↗
                     </button>
                 </li>
                 <li>
@@ -88,6 +106,11 @@
             </ul>
         </div>
         <div class="sidebar-bottom">
+            <div class="session-user" id="session-user" hidden>
+                <span class="session-user-label">Sesión iniciada</span>
+                <strong data-name></strong>
+                <small data-detail></small>
+            </div>
             <button class="logout-btn" id="logout-btn">
                 🚪 Cerrar Sesión
             </button>
@@ -98,10 +121,10 @@
         <div id="content-frame"></div>
     </main>
 
-    <script src="js/qz-tray.js?v=1.1.32"></script>
+    <script src="js/qz-tray.js?v=1.1.45"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script type="module" src="js/dashboard.js?v=1.1.32"></script>
+    <script type="module" src="js/dashboard.js?v=1.1.45"></script>
 </body>
 </body>
 </html>

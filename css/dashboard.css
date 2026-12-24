@@ -79,6 +79,25 @@ body {
     padding-top: 10px;
 }
 
+/* Quién inició sesión (arriba de Cerrar sesión) */
+.session-user {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #FFF4EC;
+    color: #194073;
+    font-size: 13px;
+    overflow: hidden;
+}
+.session-user[hidden] { display: none; }
+.session-user-label { font-size: 11px; color: #A64608; font-weight: 600; }
+.session-user strong, .session-user small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-user small { color: #5b6573; }
+.sidebar.collapsed .session-user { display: none; }
+
 /* Logout */
 .logout-btn {
     width: 100%;

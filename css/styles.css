@@ -143,6 +143,17 @@ header {
     transform: translateY(-5px);
 }
 
+.product-card-img {
+    /* Foto completa (sin recortar), centrada y del mismo alto que antes -30% */
+    display: block;
+    height: 260px;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto 15px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
 .product-card h3 {
     color: var(--color-primario);
     margin-bottom: 10px;
@@ -150,6 +161,13 @@ header {
 
 .product-card p {
     margin: 8px 0;
+}
+
+.product-card .product-card-price {
+    color: var(--color-secundario);
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 12px 0 0;
 }
 
 .select-btn {
@@ -201,12 +219,61 @@ header {
     color: var(--color-primario);
 }
 
-.modal-product-image {
-    width: 100%;
-    max-height: 250px;
+.modal-photo {
+    /* Foto completa (sin zoom), de borde a borde de la ventana; los lados se rellenan
+       con la misma foto desenfocada (la ventana tiene 30px de padding) */
+    position: relative;
+    overflow: hidden;
+    height: 265px;
+    margin: -30px -30px 20px;
+    border-radius: 10px 10px 0 0;
+    background-color: #f3ece4;
+}
+
+.modal-photo::before {
+    content: '';
+    position: absolute;
+    inset: -30px;
+    background: var(--photo) center / cover no-repeat;
+    filter: blur(20px);
+    opacity: 0.75;
+}
+
+.modal-photo .modal-product-image {
+    position: relative;
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
     object-fit: contain;
-    border-radius: 8px;
-    margin-bottom: 20px;
+}
+
+/* Fotos viejas (producto recortado, sin fondo): sobre blanco, sin desenfoque */
+.modal-photo.is-cutout {
+    background-color: transparent;
+}
+
+.modal-photo.is-cutout::before {
+    display: none;
+}
+
+@media (max-width: 480px) {
+    .modal-photo {
+        margin: -20px -20px 16px;
+    }
+}
+
+/* La X queda encima de la foto: fondo blanco para que se vea */
+.flavor-modal .close-modal {
+    z-index: 2;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
 .flavor-selection, .ingredients-section, .price-section, .customer-info {
@@ -788,4 +855,112 @@ font-weight: bold;
     background: #eff6ff;
     border-left-color: #3b82f6;
     color: #1e3a5f;
+}
+
+/* Celular: tarjeta horizontal (foto a la izquierda, nombre/precio/botón a la derecha,
+   ingredientes debajo) para ver 2-3 productos por pantalla. */
+@media (max-width: 600px) {
+    .cards-container {
+        gap: 14px;
+    }
+
+    .product-card.has-photo {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "photo title"
+            "photo price"
+            "photo button"
+            "ingredients ingredients";
+        column-gap: 14px;
+        align-items: center;
+        padding: 14px;
+        text-align: left;
+    }
+
+    .product-card.has-photo .product-card-img {
+        grid-area: photo;
+        height: 154px;
+        margin: 0;
+    }
+
+    .product-card.has-photo h3 {
+        grid-area: title;
+        align-self: end;
+        margin: 0;
+        font-size: 1.1rem;
+    }
+
+    .product-card.has-photo .product-card-price {
+        grid-area: price;
+        margin: 4px 0;
+        font-size: 1.25rem;
+    }
+
+    .product-card.has-photo .select-btn {
+        grid-area: button;
+        align-self: start;
+        justify-self: start;
+        margin: 0;
+    }
+
+    .product-card.has-photo .product-card-ingredients {
+        grid-area: ingredients;
+        margin: 12px 0 0;
+        font-size: 0.9rem;
+    }
+}
+
+/* PC: misma tarjeta horizontal del celular, en 2 columnas y con la foto más grande. */
+@media (min-width: 601px) {
+    .cards-container:has(.has-photo) {
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    }
+
+    /* Un producto sin foto entre productos con foto: mismo alineado a la izquierda */
+    .cards-container:has(.has-photo) .product-card {
+        text-align: left;
+    }
+
+    .product-card.has-photo {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "photo title"
+            "photo price"
+            "photo button"
+            "photo ingredients";
+        grid-template-rows: auto auto auto 1fr;
+        column-gap: 20px;
+        align-items: start;
+        text-align: left;
+    }
+
+    .product-card.has-photo .product-card-img {
+        grid-area: photo;
+        height: 242px;
+        margin: 0;
+    }
+
+    .product-card.has-photo h3 {
+        grid-area: title;
+        margin: 0 0 6px;
+    }
+
+    .product-card.has-photo .product-card-price {
+        grid-area: price;
+        margin: 0 0 10px;
+    }
+
+    .product-card.has-photo .select-btn {
+        grid-area: button;
+        justify-self: start;
+        margin: 0;
+    }
+
+    .product-card.has-photo .product-card-ingredients {
+        grid-area: ingredients;
+        margin: 14px 0 0;
+        font-size: 0.95rem;
+    }
 }

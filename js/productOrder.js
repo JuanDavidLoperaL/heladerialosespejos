@@ -111,6 +111,7 @@ function normalizeFirebaseOrder(docSnap) {
         // Calculado por el cliente al hacer el pedido (distancia real) — el empleado
         // lo ve prellenado en el campo de domicilio pero lo puede editar libremente.
         valorDomicilio: d.valorDomicilio ?? null,
+        pickup: d.pickup === true,   // lo recoge el cliente (bot de WhatsApp)
         order: Array.isArray(d.order) ? d.order : [],
         paymentStatus: d.paymentStatus ?? 'pendiente'
     };

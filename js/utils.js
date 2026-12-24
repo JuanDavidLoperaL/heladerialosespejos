@@ -1,7 +1,7 @@
 import { escapeHtml } from "./safeHtml.js";
 
 // Categorías de gasto disponibles en todo el sistema (financialReporting.js las usa para
-// clasificar cada gasto al registrarlo; businessAnalytics.js las usa para agrupar el
+// clasificar cada gasto al registrarlo; analyticsV2.js (y la V1, businessAnalytics.js) las usan para agrupar el
 // desglose de gastos por categoría).
 export const GASTO_CATEGORIAS = [
     'Nómina', 

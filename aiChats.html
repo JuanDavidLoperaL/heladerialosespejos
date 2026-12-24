@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Conversaciones IA</title>
+</head>
+<body>
+
+<div id="chats-root" class="chats">
+    <h1 class="chats-title">💬 Conversaciones IA</h1>
+    <p class="chats-hint">Chats de WhatsApp que atiende el bot. Para contestarle a un cliente, usa el WhatsApp de la heladería.</p>
+    <p id="chats-error" class="chats-error" role="alert" hidden></p>
+    <p id="chats-notice" class="chats-notice" role="status" hidden></p>
+
+    <!-- Interruptor del bot para todos los clientes -->
+    <div id="bot-bar" class="bot-bar" hidden>
+        <div role="status">
+            <p id="bot-title" class="bot-title"></p>
+            <p id="bot-detail"></p>
+        </div>
+        <button type="button" id="bot-toggle" class="chat-btn"></button>
+    </div>
+    <form id="bot-form" class="bot-form" hidden>
+        <strong id="bot-form-title"></strong>
+        <p id="bot-form-text" class="chat-order-hint"></p>
+        <fieldset id="bot-reasons">
+            <legend>¿Por qué lo apagas?</legend>
+            <label><input type="radio" name="bot-reason" value="sin_uso" checked> No lo vamos a usar por ahora</label>
+            <label><input type="radio" name="bot-reason" value="contesta_mal"> Está contestando mal</label>
+            <label><input type="radio" name="bot-reason" value="otro"> Otro motivo</label>
+        </fieldset>
+        <div class="chat-order-buttons">
+            <button type="button" id="bot-cancel" class="chat-btn">Volver</button>
+            <button type="submit" id="bot-confirm" class="chat-btn chat-btn-main"></button>
+        </div>
+    </form>
+
+    <!-- Grupo de prueba: a quién le contesta mientras no esté abierto a todos -->
+    <details id="trial" class="trial" hidden>
+        <summary id="trial-summary"></summary>
+        <p id="trial-hint" class="chat-order-hint"></p>
+        <form id="trial-form" class="trial-form" novalidate>
+            <label>Nombre <input type="text" id="trial-name" maxlength="60" autocomplete="off"></label>
+            <label>Celular <input type="tel" id="trial-phone" maxlength="20" autocomplete="off" placeholder="300 123 4567"></label>
+            <button type="submit" id="trial-add" class="chat-btn chat-btn-main">Agregar</button>
+        </form>
+        <p id="trial-error" class="chats-error" role="alert" hidden></p>
+        <div id="trial-list"></div>
+        <div id="trial-open-box" class="trial-open">
+            <p id="trial-open-text"></p>
+            <button type="button" id="trial-open" class="chat-btn"></button>
+        </div>
+        <div id="trial-confirm" class="bot-form" hidden>
+            <strong id="trial-confirm-title"></strong>
+            <p id="trial-confirm-text" class="chat-order-hint"></p>
+            <div class="chat-order-buttons">
+                <button type="button" id="trial-back" class="chat-btn">Volver</button>
+                <button type="button" id="trial-yes" class="chat-btn chat-btn-main"></button>
+            </div>
+        </div>
+    </details>
+
+    <div class="chats-counts">
+        <div class="chats-count chats-red"><span>Requieren atención</span><strong id="count-attention">–</strong></div>
+        <div class="chats-count chats-amber"><span>Dejaron de responder</span><strong id="count-silent">–</strong></div>
+        <div class="chats-count chats-green"><span>Los atiende el bot</span><strong id="count-bot">–</strong></div>
+    </div>
+
+    <section>
+        <h2 class="chats-section chats-section-red">🔔 Requieren atención</h2>
+        <div id="list-attention"><p class="chats-empty">Cargando…</p></div>
+    </section>
+    <section>
+        <h2 class="chats-section chats-section-amber">🕒 Dejaron de responder</h2>
+        <div id="list-silent"><p class="chats-empty">Cargando…</p></div>
+    </section>
+    <section>
+        <h2 class="chats-section chats-section-green">🍦 Los atiende el bot</h2>
+        <div id="list-bot"><p class="chats-empty">Cargando…</p></div>
+    </section>
+    <details id="chats-closed" class="chats-closed" hidden>
+        <summary>Chats quitados en las últimas 24 horas (<span id="count-closed">0</span>)</summary>
+        <p class="chats-hint">Si el cliente vuelve a escribir, el chat vuelve a salir arriba.</p>
+        <div id="list-closed"></div>
+    </details>
+
+    <!-- Popup con lo que han hablado -->
+    <div id="chat-modal" class="chat-modal-overlay" hidden>
+        <div class="chat-modal" role="dialog" aria-modal="true" aria-labelledby="chat-modal-name">
+            <div class="chat-modal-header">
+                <div>
+                    <strong id="chat-modal-name"></strong>
+                    <span id="chat-modal-phone" class="chat-modal-phone"></span>
+                </div>
+                <button type="button" id="chat-modal-close" class="chat-modal-close" aria-label="Cerrar">✕</button>
+            </div>
+            <div id="chat-modal-messages" class="chat-modal-messages"></div>
+            <form id="chat-order-form" class="chat-order-form" hidden>
+                <label for="chat-order-note"><strong>¿Qué hablaste con el cliente?</strong></label>
+                <p id="chat-order-hint" class="chat-order-hint"></p>
+                <textarea id="chat-order-note" rows="3" maxlength="600" required
+                    placeholder="Ej: quiere 2 buñuelados para Laureles, paga en efectivo. Ya le expliqué lo del domicilio."></textarea>
+                <label class="chat-order-pickup"><input type="checkbox" id="chat-order-pickup"> Lo va a recoger en el punto (no se cobra domicilio)</label>
+                <div class="chat-order-buttons">
+                    <button type="button" id="chat-order-cancel" class="chat-btn">Volver</button>
+                    <button type="submit" id="chat-order-send" class="chat-btn chat-btn-main">Que el bot le escriba</button>
+                </div>
+            </form>
+            <div id="chat-pickup" class="chat-order-form" hidden>
+                <strong>¿El cliente va a recoger el pedido?</strong>
+                <p class="chat-order-hint">Si lo recoge, el bot no le cobra el domicilio.</p>
+                <div class="chat-order-buttons">
+                    <button type="button" id="chat-pickup-back" class="chat-btn">Volver</button>
+                    <button type="button" id="chat-pickup-no" class="chat-btn">No, va a domicilio</button>
+                    <button type="button" id="chat-pickup-yes" class="chat-btn chat-btn-main">Sí, lo recoge</button>
+                </div>
+            </div>
+            <div id="chat-modal-footer" class="chat-modal-footer">
+                <a id="chat-modal-wa" class="chat-btn" target="_blank" rel="noopener">Abrir en WhatsApp ↗</a>
+                <button type="button" id="chat-order-open" class="chat-btn">🍦 Que el bot tome el pedido</button>
+                <button type="button" id="chat-modal-action" class="chat-btn chat-btn-main"></button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
