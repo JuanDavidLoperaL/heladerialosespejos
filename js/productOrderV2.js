@@ -117,6 +117,7 @@ function normalizeFirebaseOrder(docSnap) {
         valorDomicilio: d.valorDomicilio ?? null,
         pickup: d.pickup === true,   // lo recoge el cliente (bot de WhatsApp)
         order: Array.isArray(d.order) ? d.order : [],
+        replacesOrder: d.replacesOrder ?? '',   // el cliente cambió un pedido ya hecho (bot de WhatsApp)
         paymentStatus: d.paymentStatus ?? 'pendiente',
         source: d.source ?? 'web',
         paymentCheck: d.paymentCheck && typeof d.paymentCheck === 'object' ? d.paymentCheck : {}
@@ -182,8 +183,10 @@ function paymentBandHTML(order, totalConDomicilio) {
                 <span class="pay-sub">Por ${escapeHtml(pc.validatedBy ?? '')} ${escapeHtml(timeText(pc.validatedAt))}</span></div>`);
         } else {
             const received = pc.receipt === 'recibido';
-            const detail = received
-                ? `<span class="pay-sub">Llegó ${escapeHtml(timeText(pc.receiptAt))}${pc.receiptNote ? ` · "${escapeHtml(pc.receiptNote)}"` : ''}</span>`
+            const arrived = received && timeText(pc.receiptAt) ? `Llegó ${timeText(pc.receiptAt)}` : '';
+            const note = pc.receiptNote ? `"${pc.receiptNote}"` : '';
+            const detail = arrived || note
+                ? `<span class="pay-sub">${escapeHtml([arrived, note].filter(Boolean).join(' · '))}</span>`
                 : '';
             parts.push(`<div class="pay-band ${received ? 'pay-check' : 'pay-wait'}">
                 ${received ? '🧾 Comprobante recibido: validar en el banco' : '⏳ Esperando comprobante'}
@@ -472,7 +475,7 @@ function buildTicket(order) {
 
     ticket.innerHTML = `
         <div class="ticket-header">
-            <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}${order.source === 'whatsapp' ? ' <span class="source-tag">WhatsApp</span>' : ''}${order.pickup ? ' <span class="source-tag pickup-tag">🏪 Recoge</span>' : ''}</span>
+            <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}${order.source === 'whatsapp' ? ' <span class="source-tag">WhatsApp</span>' : ''}${order.pickup ? ' <span class="source-tag pickup-tag">🏪 Recoge</span>' : ''}${order.replacesOrder ? ` <span class="replaces-tag">🔁 Reemplaza al #${escapeHtml(order.replacesOrder)}</span>` : ''}</span>
             <span class="ticket-date">${date}</span>
         </div>
         <div class="ticket-row">
