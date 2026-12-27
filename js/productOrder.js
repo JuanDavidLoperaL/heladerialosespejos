@@ -113,6 +113,7 @@ function normalizeFirebaseOrder(docSnap) {
         valorDomicilio: d.valorDomicilio ?? null,
         pickup: d.pickup === true,   // lo recoge el cliente (bot de WhatsApp)
         order: Array.isArray(d.order) ? d.order : [],
+        replacesOrder: d.replacesOrder ?? '',   // el cliente cambió un pedido ya hecho (bot de WhatsApp)
         paymentStatus: d.paymentStatus ?? 'pendiente'
     };
 }
@@ -344,7 +345,7 @@ function buildTicket(order) {
 
     ticket.innerHTML = `
         <div class="ticket-header">
-            <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}</span>
+            <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}${order.replacesOrder ? ` <span class="replaces-tag">🔁 Reemplaza al #${escapeHtml(order.replacesOrder)}</span>` : ''}</span>
             <span class="ticket-date">${date}</span>
         </div>
         <div class="ticket-row">
