@@ -355,3 +355,8 @@ body {
     font-size: 17px;
     font-weight: 800;
 }
+/* Pedido corregido por el cliente: el anterior ya se quitó de la lista. */
+.replaces-tag {
+    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px;
+    background: #E6EEFB; color: #1B3F7A; font-size: 12px; font-weight: bold; vertical-align: middle;
+}
