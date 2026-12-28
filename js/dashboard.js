@@ -18,6 +18,7 @@ const btnReglamento          = document.getElementById('btn-reglamento');
 const btnFlyer               = document.getElementById('btn-flyer');
 const btnEquipo              = document.getElementById('btn-equipo');
 const btnRifa                = document.getElementById('btn-rifa');
+const btnTrainingManagement  = document.getElementById('btn-training-management');
 const btnAiChats             = document.getElementById('btn-ai-chats');
 const btnAiSurveys           = document.getElementById('btn-ai-surveys');
 const btnPos                 = document.getElementById('btn-pos');
@@ -39,9 +40,9 @@ function getRole() {
 // flyer: solo admin gestiona la publicidad del sitio
 const RESTRICTED_PAGES = {
     admin:    [],
-    manager:  ["analiticas", "payrollManagement", "flyer"],
-    reporter: ["analiticas", "payrollManagement", "flyer"],
-    default:  ["analiticas", "payrollManagement", "financialReporting", "flyer"],
+    manager:  ["analiticas", "payrollManagement", "flyer", "trainingManagement"],
+    reporter: ["analiticas", "payrollManagement", "flyer", "trainingManagement"],
+    default:  ["analiticas", "payrollManagement", "financialReporting", "flyer", "trainingManagement"],
 };
 
 // Roles de lista blanca: solo pueden acceder a las páginas explícitamente listadas aquí.
@@ -161,7 +162,8 @@ const pages = {
     equipo             : { html: 'teamManagement.html',       js: 'js/teamManagement.js'      },
     aiChats            : { html: 'aiChats.html',              js: 'js/aiChats.js'             },
     aiSurveys          : { html: 'aiSurveys.html',            js: 'js/aiSurveys.js'           },
-    rifa               : { html: 'raffle.html',               js: 'js/raffle.js'              }
+    rifa               : { html: 'raffle.html',               js: 'js/raffle.js'              },
+    trainingManagement : { html: 'trainingManagement.html',   js: 'js/trainingManagement.js'  }
 };
 
 let currentScript = null;
@@ -262,6 +264,7 @@ const PAGE_BUTTONS = {
     rifa:               btnRifa,
     flyer:              btnFlyer,
     equipo:             btnEquipo,
+    trainingManagement: btnTrainingManagement,
 };
 
 // Quién inició sesión en este equipo: nombre (o correo) y rol, arriba de "Cerrar sesión".
@@ -370,6 +373,11 @@ btnAiSurveys.addEventListener('click', () => {
 btnRifa.addEventListener('click', () => {
     loadPage('rifa');
     setActive(btnRifa);
+});
+
+btnTrainingManagement.addEventListener('click', () => {
+    loadPage('trainingManagement');
+    setActive(btnTrainingManagement);
 });
 
 logoutBtn.addEventListener('click', async () => {

@@ -1,9 +1,26 @@
+import { auth } from "./firebase.js";
+import { loadCatalogWithCache } from "./catalog.js";
+import { getTraining, getProgress } from "./trainingData.js";
+
 // ─── Datos ─────────────────────────────────────────────────────────────────────
 // Para agregar un nuevo paso: agrega un objeto { title, text } al array steps.
 // Para agregar una nueva sección: agrega un objeto al array SECTIONS.
 // Los números se generan automáticamente.
+// La sección con type: 'categories' (Preparar Productos) no usa steps: su contenido
+// se arma solo, a partir de las categorías del menú y de lo que haya en Entrenamiento.
 
 const SECTIONS = [
+    {
+        id: 'preparar-productos',
+        navLabel: '🍨 Preparar Productos',
+        title: '🍨 Preparar Productos',
+        description: 'Aprende a preparar cada categoría del menú: mira el video completo y luego presenta el examen.',
+        type: 'categories',
+        note: {
+            icon: '🎓',
+            text: '<strong>Cómo funciona:</strong> entra a una categoría, mira el video de principio a fin (debes verlo completo para poder presentar el examen) y luego responde el examen. Necesitas <strong>85% o más</strong> para aprobar. Si no lo logras, debes volver a ver el video completo antes de reintentar.'
+        }
+    },
     {
         id: 'impresora',
         navLabel: '🖨️ Configurar Impresora',
@@ -67,15 +84,20 @@ function buildNav() {
 function buildSections() {
     const content = document.querySelector('.howto-content');
     SECTIONS.forEach((section, index) => {
-        const stepsHTML = section.steps.map((step, i) => `
-            <div class="step">
-                <div class="step-num">${i + 1}</div>
-                <div>
-                    <div class="step-title">${step.title}</div>
-                    <div class="step-text">${step.text}</div>
+        const isCategories = section.type === 'categories';
+
+        const bodyHTML = isCategories
+            ? `<div class="category-summary" id="category-summary-${section.id}"></div>
+               <div class="category-grid" id="category-grid-${section.id}"><p class="category-grid-loading">Cargando categorías...</p></div>`
+            : `<div class="steps">${(section.steps || []).map((step, i) => `
+                <div class="step">
+                    <div class="step-num">${i + 1}</div>
+                    <div>
+                        <div class="step-title">${step.title}</div>
+                        <div class="step-text">${step.text}</div>
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `).join('')}</div>`;
 
         const noteHTML = section.note ? `
             <div class="note">
@@ -92,7 +114,7 @@ function buildSections() {
                 <h2>${section.title}</h2>
                 <p>${section.description}</p>
             </div>
-            <div class="steps">${stepsHTML}</div>
+            ${bodyHTML}
             ${noteHTML}
         `;
         content.appendChild(el);
@@ -117,8 +139,77 @@ function bindNav() {
     });
 }
 
+// ─── Grid de categorías (Preparar Productos) ────────────────────────────────────
+
+function statusFor(available, progress, allVideosWatched) {
+    if (!available) return { key: 'soon', label: '🕓 Próximamente' };
+    if (progress?.examPassed) return { key: 'passed', label: `✅ Aprobado (${Math.round(progress.bestScore || 0)}%)` };
+    if (allVideosWatched) return { key: 'pending', label: '📝 Falta el examen' };
+    return { key: 'pending', label: '⏳ Pendiente' };
+}
+
+async function renderCategoryGrids() {
+    const gridSections = SECTIONS.filter(s => s.type === 'categories');
+    if (gridSections.length === 0) return;
+
+    const userEmail = auth.currentUser?.email || null;
+
+    let categoryData = {};
+    try {
+        ({ categoryData } = await loadCatalogWithCache());
+    } catch (e) {
+        console.error('Error cargando categorías para Preparar Productos:', e);
+    }
+
+    const categories = Object.entries(categoryData)
+        .filter(([, cat]) => cat.title);
+
+    for (const section of gridSections) {
+        const grid = document.getElementById(`category-grid-${section.id}`);
+        const summary = document.getElementById(`category-summary-${section.id}`);
+        if (!grid) continue;
+
+        if (categories.length === 0) {
+            grid.innerHTML = '<p class="category-grid-loading">No hay categorías disponibles por el momento.</p>';
+            continue;
+        }
+
+        // Por cada categoría: si tiene contenido de entrenamiento y, si la tiene, el avance del usuario actual.
+        const details = await Promise.all(categories.map(async ([key]) => {
+            const training = await getTraining(key).catch(() => null);
+            const videos = training?.videos || [];
+            const available = videos.length > 0;
+            const progress = (available && userEmail) ? await getProgress(userEmail, key).catch(() => null) : null;
+            const allVideosWatched = available && videos.every(v => progress?.watchedVideoIds?.includes(v.id));
+            return { available, progress, allVideosWatched };
+        }));
+
+        if (summary) {
+            const availableCount = details.filter(d => d.available).length;
+            const passedCount = details.filter(d => d.available && d.progress?.examPassed).length;
+            summary.innerHTML = availableCount > 0
+                ? `<div class="category-summary-bar"><strong>${passedCount} de ${availableCount}</strong> categorías aprobadas</div>`
+                : '';
+        }
+
+        grid.innerHTML = categories.map(([key, cat], i) => {
+            const { available, progress, allVideosWatched } = details[i];
+            const status = statusFor(available, progress, allVideosWatched);
+            const cardTag = available ? 'a' : 'div';
+            const hrefAttr = available ? `href="training.html?cat=${encodeURIComponent(key)}&title=${encodeURIComponent(cat.title)}"` : '';
+            return `
+                <${cardTag} class="category-card ${available ? 'available' : 'soon'}" ${hrefAttr}>
+                    <div class="category-card-title">${cat.title}</div>
+                    <div class="category-card-badge badge-${status.key}">${status.label}</div>
+                </${cardTag}>
+            `;
+        }).join('');
+    }
+}
+
 // ─── Init ──────────────────────────────────────────────────────────────────────
 
 buildNav();
 buildSections();
 bindNav();
+renderCategoryGrids();

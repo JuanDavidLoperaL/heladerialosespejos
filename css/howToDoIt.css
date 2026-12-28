@@ -179,3 +179,106 @@
         .note strong {
             color: #F27127;
         }
+
+        /* ── Grid de categorías (Preparar Productos) ── */
+        .category-grid-loading {
+            color: #999;
+            font-size: 13px;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .category-card {
+            display: block;
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            border: 2px solid transparent;
+            text-decoration: none;
+            transition: border-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .category-card.available {
+            cursor: pointer;
+        }
+
+        .category-card.available:hover {
+            border-color: #194073;
+            transform: translateY(-2px);
+        }
+
+        .category-card.soon {
+            opacity: 0.6;
+        }
+
+        .category-card-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #194073;
+            margin-bottom: 8px;
+        }
+
+        .category-card-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .badge-passed {
+            background: #e6f4ea;
+            color: #1e7e34;
+        }
+
+        .badge-pending {
+            background: #fff4ec;
+            color: #b45309;
+        }
+
+        .badge-soon {
+            background: #f0f0f0;
+            color: #888;
+        }
+
+        .category-summary-bar {
+            background: white;
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #555;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+        .category-summary-bar strong {
+            color: #194073;
+        }
+
+        @media (max-width: 640px) {
+            .howto-layout {
+                flex-direction: column;
+            }
+
+            .howto-nav {
+                min-width: 0;
+                width: 100%;
+                position: static;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+
+            .howto-nav-label {
+                width: 100%;
+            }
+
+            .howto-nav a {
+                margin-bottom: 0;
+            }
+        }
