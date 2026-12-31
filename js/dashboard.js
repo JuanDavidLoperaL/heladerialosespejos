@@ -21,6 +21,7 @@ const btnRifa                = document.getElementById('btn-rifa');
 const btnTrainingManagement  = document.getElementById('btn-training-management');
 const btnAiChats             = document.getElementById('btn-ai-chats');
 const btnAiSurveys           = document.getElementById('btn-ai-surveys');
+const btnSettings            = document.getElementById('btn-settings');
 const btnPos                 = document.getElementById('btn-pos');
 
 // Punto de venta (POS) del punto principal: sitio aparte (repo privado heladeria-pos, Firebase
@@ -49,7 +50,7 @@ const RESTRICTED_PAGES = {
 // Para darle más acceso a un rol, solo agrega la key de la página (ver objeto `pages`) al arreglo.
 const ALLOWED_PAGES = {
     basic: ["howtodoit", "reglamento", "rifa"],
-    // Solo Analíticas (V2): no ve pedidos, nómina, finanzas ni el POS.
+    // Solo Analíticas: no ve pedidos, nómina, finanzas ni el POS.
     analytics: ["analiticas"],
 };
 
@@ -60,7 +61,7 @@ const ROLE_LABELS = {
 };
 
 // Páginas exclusivas de admin, sin importar qué roles se agreguen en el futuro.
-const ADMIN_ONLY_PAGES = ["equipo"];
+const ADMIN_ONLY_PAGES = ["equipo", "settings"];
 
 function canAccess(role, page) {
     if (ADMIN_ONLY_PAGES.includes(page)) {
@@ -72,86 +73,9 @@ function canAccess(role, page) {
     return !(RESTRICTED_PAGES[role] ?? RESTRICTED_PAGES.default).includes(page);
 }
 
-// ── Analíticas: V1 (la de antes) y V2 (la nueva, con pestañas) ───────────────
-// Cada versión vive en sus propios archivos. Arriba de Analíticas sale un selector
-// "Nueva (V2) / Anterior (V1)"; la elección se guarda en el navegador.
-//   · Volver a la V1 para todos: cambia ANALYTICS_DEFAULT_VERSION a 'v1'.
-//   · Borrar la V1 cuando ya no se necesite:
-//       1. Borra businessAnalytics.html y js/businessAnalytics.js.
-//       2. Aquí: borra la entrada v1 de ANALYTICS_VERSIONS, y en loadPage la línea de
-//          addAnalyticsVersionSwitch (y esa función con ANALYTICS_VERSION_KEY).
-//       3. Deja css/businessAnalytics.css: tiene estilos de tablas que usan otras páginas.
-const ANALYTICS_DEFAULT_VERSION = 'v2';
-const ANALYTICS_VERSION_KEY = 'analyticsVersion';
-const ANALYTICS_VERSIONS = {
-    v1: { html: 'businessAnalytics.html', js: 'js/businessAnalytics.js' },
-    v2: { html: 'analyticsV2.html',       js: 'js/analyticsV2.js'       },
-};
-
-function analyticsVersion() {
-    // El rol "analytics" solo tiene permiso para los datos de la V2.
-    if (getRole() === 'analytics') return 'v2';
-    let saved = null;
-    try { saved = localStorage.getItem(ANALYTICS_VERSION_KEY); } catch { /* sin almacenamiento */ }
-    return ANALYTICS_VERSIONS[saved] ? saved : ANALYTICS_DEFAULT_VERSION;
-}
-
-function addAnalyticsVersionSwitch() {
-    const current = analyticsVersion();
-    const bar = document.createElement('div');
-    bar.className = 'analytics-version-switch';
-    bar.innerHTML = `Versión:
-        <button type="button" data-v="v2" aria-pressed="${current === 'v2'}">Nueva (V2)</button>
-        <button type="button" data-v="v1" aria-pressed="${current === 'v1'}">Anterior (V1)</button>`;
-    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
-        if (btn.dataset.v === analyticsVersion()) return;
-        try { localStorage.setItem(ANALYTICS_VERSION_KEY, btn.dataset.v); } catch { /* sin almacenamiento */ }
-        loadPage('analiticas');
-    }));
-    contentFrame.prepend(bar);
-}
-
-// ── Ver pedidos: V1 (la de siempre) y V2 (con estado del pago) ───────────────
-// Igual que Analíticas: cada versión en sus propios archivos y un selector arriba
-// "Nueva (V2) / Anterior (V1)" que cada computador recuerda. En la V2 imprimir
-// NUNCA se bloquea: el estado del pago es solo un aviso.
-//   · Volver a la V1 para todos: cambia ORDERS_DEFAULT_VERSION a 'v1' y borra la
-//     elección guardada cambiando ORDERS_VERSION_KEY (ej. 'ordersVersion2').
-//   · Borrar la V1 cuando la V2 esté consolidada:
-//       1. Borra productOrder.html y js/productOrder.js.
-//       2. Aquí: deja pedidos apuntando a la V2 y borra ORDERS_VERSIONS,
-//          ordersVersion, addOrdersVersionSwitch y su línea en loadPage.
-const ORDERS_DEFAULT_VERSION = 'v1';
-const ORDERS_VERSION_KEY = 'ordersVersion';
-const ORDERS_VERSIONS = {
-    v1: { html: 'productOrder.html',   js: 'js/productOrder.js'   },
-    v2: { html: 'productOrderV2.html', js: 'js/productOrderV2.js' },
-};
-
-function ordersVersion() {
-    let saved = null;
-    try { saved = localStorage.getItem(ORDERS_VERSION_KEY); } catch { /* sin almacenamiento */ }
-    return ORDERS_VERSIONS[saved] ? saved : ORDERS_DEFAULT_VERSION;
-}
-
-function addOrdersVersionSwitch() {
-    const current = ordersVersion();
-    const bar = document.createElement('div');
-    bar.className = 'analytics-version-switch';
-    bar.innerHTML = `Versión:
-        <button type="button" data-v="v2" aria-pressed="${current === 'v2'}">Nueva (V2)</button>
-        <button type="button" data-v="v1" aria-pressed="${current === 'v1'}">Anterior (V1)</button>`;
-    bar.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
-        if (btn.dataset.v === ordersVersion()) return;
-        try { localStorage.setItem(ORDERS_VERSION_KEY, btn.dataset.v); } catch { /* sin almacenamiento */ }
-        loadPage('pedidos');
-    }));
-    contentFrame.prepend(bar);
-}
-
 const pages = {
-    get pedidos() { return ORDERS_VERSIONS[ordersVersion()]; },
-    get analiticas() { return ANALYTICS_VERSIONS[analyticsVersion()]; },
+    pedidos: { html: 'productOrderV2.html', js: 'js/productOrderV2.js' },
+    analiticas: { html: 'analyticsV2.html', js: 'js/analyticsV2.js' },
     howtodoit: { html: 'howToDoIt.html', js: 'js/howToDoIt.js' },
     payrollManagement: { html: 'payrollManagement.html', js: 'js/Payrollmanagement.js' },
     completedOrders    : { html: 'completed-orders.html',    js: 'js/completed-orders.js'    },
@@ -163,7 +87,8 @@ const pages = {
     aiChats            : { html: 'aiChats.html',              js: 'js/aiChats.js'             },
     aiSurveys          : { html: 'aiSurveys.html',            js: 'js/aiSurveys.js'           },
     rifa               : { html: 'raffle.html',               js: 'js/raffle.js'              },
-    trainingManagement : { html: 'trainingManagement.html',   js: 'js/trainingManagement.js'  }
+    trainingManagement : { html: 'trainingManagement.html',   js: 'js/trainingManagement.js'  },
+    settings           : { html: 'settings.html',             js: 'js/settings.js'            }
 };
 
 let currentScript = null;
@@ -189,8 +114,6 @@ async function loadPage(page) {
         const parser = new DOMParser();
         const doc = parser.parseFromString(text, 'text/html');
         contentFrame.innerHTML = doc.body.innerHTML;
-        if (page === 'analiticas' && getRole() !== 'analytics') addAnalyticsVersionSwitch();
-        if (page === 'pedidos') addOrdersVersionSwitch();
     } catch (error) {
         console.error('Error cargando página:', error);
         contentFrame.innerHTML = '<p style="padding:20px;color:red;">Error al cargar la página.</p>';
@@ -265,6 +188,7 @@ const PAGE_BUTTONS = {
     flyer:              btnFlyer,
     equipo:             btnEquipo,
     trainingManagement: btnTrainingManagement,
+    settings:           btnSettings,
 };
 
 // Quién inició sesión en este equipo: nombre (o correo) y rol, arriba de "Cerrar sesión".
@@ -378,6 +302,11 @@ btnRifa.addEventListener('click', () => {
 btnTrainingManagement.addEventListener('click', () => {
     loadPage('trainingManagement');
     setActive(btnTrainingManagement);
+});
+
+btnSettings.addEventListener('click', () => {
+    loadPage('settings');
+    setActive(btnSettings);
 });
 
 logoutBtn.addEventListener('click', async () => {
