@@ -72,6 +72,12 @@ export function timeString() {
     }).format(new Date());
 }
 
+// Cierre de fin de año: sin pedidos desde el 31 de diciembre; se quita solo el 2 de enero de
+// 2027. El servidor también los rechaza (firestore.rules y holidayBreak.ts de functions).
+export function isOnBreak(now = Date.now()) {
+    return now >= Date.parse('2026-12-31T16:30:00-05:00') && now < Date.parse('2027-01-02T00:00:00-05:00');
+}
+
 export function isBeforeOpening() {
     const hour = parseInt(
         new Intl.DateTimeFormat('es-CO', {

@@ -7,7 +7,7 @@ import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/10.7.
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import { getRemoteConfig, fetchAndActivate, getValue } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-remote-config.js";
 import { logError, logWarn, logInfo } from "./logger.js";
-import { todayString, timeString, isValidColombianPhone, showFeedback, isBeforeOpening, isAfterClosing } from "./utils.js";
+import { todayString, timeString, isValidColombianPhone, showFeedback, isBeforeOpening, isAfterClosing, isOnBreak } from "./utils.js";
 import { escapeHtml } from "./safeHtml.js";
 import { loadCatalogWithCache, getAdditionsFromCatalog } from "./catalog.js";
 import { loadFlyerConfig } from "./flyer.js";
@@ -157,6 +157,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     async function maybeShowFlyer() {
         try {
+            if (isOnBreak()) { showBreakFlyer(); return; }
             if (!flyerTestMode && sessionStorage.getItem(FLYER_SESSION_KEY)) return;
 
             const { activo, imageUrl } = await loadFlyerConfig(flyerTestMode);
@@ -172,6 +173,38 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (error) {
             logWarn("maybeShowFlyer", "No se pudo mostrar el flyer", { error: error?.message });
         }
+    }
+
+    // Cierre de fin de año: avisa al entrar, una vez por sesión, en vez del flyer del dashboard.
+    function showBreakFlyer() {
+        if (sessionStorage.getItem('hle_break_flyer')) return;
+        const image = document.getElementById('flyer-image');
+        image.src = 'images/flyer-feliz-2027.webp';
+        image.alt = '¡Feliz año nuevo! Regresamos el 2 de enero.';
+        document.getElementById('flyer-modal').style.display = 'flex';
+        sessionStorage.setItem('hle_break_flyer', '1');
+    }
+
+    function showBreakPopup() {
+        const popup = document.createElement('div');
+        popup.className = 'schedule-confirm-overlay';
+        popup.innerHTML = `
+            <div class="schedule-confirm-popup min-order-popup" role="dialog" aria-modal="true" aria-labelledby="break-title">
+                <button class="schedule-confirm-close" aria-label="Cerrar">&times;</button>
+                <div class="schedule-confirm-icon">🎉</div>
+                <h3 id="break-title">¡Feliz año nuevo!</h3>
+                <p>
+                    En este momento no estamos tomando pedidos.<br>
+                    Regresamos el <strong>2 de enero</strong>.<br><br>
+                    Gracias por acompañarnos este año. ¡Te deseamos un feliz 2027! 🍦
+                </p>
+                <button class="min-order-back-btn">Entendido</button>
+            </div>`;
+        document.body.appendChild(popup);
+        const close = () => popup.remove();
+        popup.querySelector('.schedule-confirm-close').addEventListener('click', close);
+        popup.querySelector('.min-order-back-btn').addEventListener('click', close);
+        popup.querySelector('.min-order-back-btn').focus();
     }
 
     function hideFlyer() {
@@ -1102,6 +1135,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const sendWhatsappBtn = modal.querySelector('.send-whatsapp');
 
         async function submitOrder() {
+            // El formulario pudo quedar abierto desde antes del cierre.
+            if (isOnBreak()) { showBreakPopup(); return; }
+
             const name           = document.getElementById('customer-name').value.trim();
             const phone          = document.getElementById('customer-phone').value.trim();
             const address        = document.getElementById('customer-address').value.trim();
@@ -1302,7 +1338,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const itemCount = currentOrder.items.length;
         btn.textContent = `Confirmar Pedido (${itemCount})`;
 
-        if (itemCount > 0) {
+        if (itemCount > 0 || isOnBreak()) {
             btn.classList.add('active');
             btn.disabled = false;
         } else {
@@ -1312,6 +1348,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.getElementById('confirm-order-btn').addEventListener('click', function () {
+        if (isOnBreak()) { showBreakPopup(); return; }
+
         if (currentOrder.items.length === 0) {
             showFeedback('Por favor agrega al menos un producto a tu pedido', 'error');
             return;
