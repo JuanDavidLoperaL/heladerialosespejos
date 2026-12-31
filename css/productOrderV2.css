@@ -1,4 +1,4 @@
-/* Ver pedidos V2: solo lo que se suma a la V1 (css/productOrder.css). */
+/* Ver pedidos: estado del pago y alarma. La base de los tickets está en css/productOrder.css. */
 .source-tag {
     display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px;
     background: #E1F5EE; color: #085041; font-size: 12px; font-weight: normal; vertical-align: middle;
@@ -22,3 +22,37 @@
 }
 .pay-btn:disabled { opacity: 0.5; cursor: wait; }
 .pay-ok .pay-btn { margin-left: 6px; padding: 2px 8px; font-size: 12px; }
+
+/* ─── Alarma de pedidos listos (js/orderAlarm.js) ─────────────────────────── */
+.order-alarm {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: white; color: #194073; border-left: 6px solid #194073; border-radius: 12px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1); padding: 12px 18px; margin-bottom: 20px;
+}
+.order-alarm-icon { font-size: 24px; }
+.order-alarm-text { flex: 1; min-width: 200px; }
+.order-alarm-text strong { display: block; font-size: 16px; }
+.order-alarm-text span { font-size: 13px; color: #5b6573; }
+.order-alarm button {
+    border: none; background: #194073; color: white; border-radius: 8px;
+    padding: 12px 26px; font-size: 17px; font-weight: bold; cursor: pointer;
+}
+.order-alarm button[hidden] { display: none; }
+.order-alarm.muted { background: #FFF4EC; border-left-color: #F27127; }
+.order-alarm.ringing { background: #F27127; border-left-color: #194073; color: white; }
+.order-alarm.ringing strong { font-size: 20px; }
+.order-alarm.ringing .order-alarm-text span { color: white; font-size: 15px; font-weight: bold; }
+.order-alarm.ringing .order-alarm-icon { animation: alarm-bell 0.4s infinite alternate; }
+@keyframes alarm-bell { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@media (prefers-reduced-motion: reduce) { .order-alarm.ringing .order-alarm-icon { animation: none; } }
+/* En Ver pedidos se queda a la vista al bajar; en otra sección, fija arriba. */
+#order-alarm:has(.ringing) { position: sticky; top: 8px; z-index: 50; }
+.order-alarm.floating { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); width: min(720px, calc(100% - 24px)); z-index: 1001; margin: 0; }
+
+.ready-chip {
+    display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 6px;
+    background: #EAF3DE; color: #27500A; font-size: 13px; font-weight: bold;
+}
+.ready-chip[hidden] { display: none; }
+.ticket.late .ready-chip { background: #FFF4EC; color: #A64608; }
+.ticket.late:not(.urgent) { border-color: #F27127; }

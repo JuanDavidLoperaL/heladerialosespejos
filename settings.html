@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Configuración</title>
+</head>
+<body>
+
+<div class="settings">
+    <h1>⚙️ Configuración</h1>
+    <p class="settings-hint">Lo que cambies aquí se aplica en todos los computadores.</p>
+    <section class="settings-card">
+        <div class="settings-text">
+            <h2 id="alarm-title">🔔 Alarma de pedidos listos</h2>
+            <p>Suena en Ver pedidos cuando un pedido listo lleva más de 6 minutos sin imprimir.</p>
+            <p id="alarm-status" class="settings-status" role="status">Cargando…</p>
+        </div>
+        <button type="button" id="alarm-test" class="settings-test">Probar sonido</button>
+        <button type="button" id="alarm-switch" class="settings-switch" role="switch" aria-checked="true" aria-labelledby="alarm-title" disabled></button>
+    </section>
+</div>
+
+</body>
+</html>

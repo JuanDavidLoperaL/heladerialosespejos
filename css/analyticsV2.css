@@ -228,22 +228,10 @@
 .av2-gastos-table td { padding: 8px 10px; }
 .av2-dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; }
 
-/* ── Selector de versión (lo pinta dashboard.js) ───────────────────── */
-.analytics-version-switch {
-    display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap;
-    font-family: Arial, sans-serif; font-size: 13px; color: #666; padding: 10px 24px 0;
-}
-.analytics-version-switch button {
-    border: 1px solid #ccc; background: #fff; color: #194073; border-radius: 6px;
-    padding: 5px 10px; font-size: 13px; font-weight: bold; cursor: pointer;
-}
-.analytics-version-switch button[aria-pressed="true"] { background: #194073; color: #fff; border-color: #194073; }
-
 @media (max-width: 768px) {
     .av2 { padding: 16px; }
     .av2-head h1 { font-size: 24px; }
     .av2-top-row { grid-template-columns: 20px minmax(90px, 1fr) minmax(60px, 1fr) 70px; }
     .av2-donut { margin: 0 auto; }
     .av2-cal .c { min-height: 48px; padding: 4px; font-size: 11px; }
-    .analytics-version-switch { padding: 10px 16px 0; }
 }

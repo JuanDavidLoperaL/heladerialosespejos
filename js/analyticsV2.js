@@ -7,7 +7,7 @@ import { todayString, GASTO_CATEGORIAS } from "./utils.js";
 import { escapeHtml } from "./safeHtml.js";
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Analíticas V2 (solo admin). Tres fuentes, cada una para lo que mejor sabe:
+// Analíticas (solo admin). Tres fuentes, cada una para lo que mejor sabe:
 //
 //   · Reporte financiero (financialReporting/{YYYY-MM}.dias): el DINERO oficial — ventas en
 //     efectivo y transferencia por punto, gastos por categoría y facturado a la DIAN.

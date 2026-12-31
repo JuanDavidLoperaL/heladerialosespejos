@@ -1,0 +1,30 @@
+/* Configuración del dashboard (solo admin). */
+.settings { padding: 24px; max-width: 760px; color: #194073; }
+.settings h1 { font-size: 24px; }
+.settings-hint { margin: 6px 0 20px; font-size: 14px; color: #5b6573; }
+.settings-card {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    background: white; border-radius: 12px; padding: 20px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+.settings-text { flex: 1; min-width: 220px; }
+.settings-text h2 { font-size: 17px; }
+.settings-text p { margin-top: 6px; font-size: 14px; color: #5b6573; }
+.settings-text .settings-status { font-weight: bold; color: #27500A; }
+.settings-text .settings-status.off { color: #A64608; }
+.settings-test {
+    border: 2px solid #F27127; background: white; color: #194073; border-radius: 8px;
+    padding: 9px 14px; font-size: 14px; font-weight: bold; cursor: pointer;
+}
+.settings-switch {
+    position: relative; flex: none; width: 60px; height: 34px; border: none; border-radius: 17px;
+    background: #8a94a0; cursor: pointer; transition: background 0.2s;
+}
+.settings-switch::after {
+    content: ''; position: absolute; top: 4px; left: 4px; width: 26px; height: 26px;
+    border-radius: 50%; background: white; transition: transform 0.2s;
+}
+.settings-switch[aria-checked="true"] { background: #F27127; }
+.settings-switch[aria-checked="true"]::after { transform: translateX(26px); }
+.settings-switch:disabled { opacity: 0.5; cursor: wait; }
+.settings-switch:focus-visible, .settings-test:focus-visible { outline: 3px solid #194073; outline-offset: 2px; }
+@media (max-width: 600px) { .settings { padding: 12px; } }

@@ -1,7 +1,6 @@
-// Ver pedidos V2: copia de la V1 (js/productOrder.js) + estado del pago
-// (devuelta, comprobante), etiqueta WhatsApp y enlace al chat del cliente.
+// Ver pedidos: pedidos por imprimir, estado del pago (devuelta, comprobante), etiqueta
+// WhatsApp, enlace al chat del cliente y alarma de pedidos listos (js/orderAlarm.js).
 // El estado del pago es SOLO informativo: imprimir nunca se bloquea.
-// El selector de versión y cómo volver a la V1 están en js/dashboard.js.
 import { db, auth } from "./firebase.js";
 import {
     getFirestore, collection, onSnapshot,
@@ -11,6 +10,7 @@ import { logError, logWarn, logInfo } from "./logger.js";
 import { todayString, formatDate, paymentMethodSelectHTML } from "./utils.js";
 import { escapeHtml, toNumber, orderMapsUrl } from "./safeHtml.js";
 import { printTicketWIFI } from "./printer.js";
+import { updateOrderAlarm } from "./orderAlarm.js";
 
 
 const USE_MOCK = false;
@@ -124,7 +124,7 @@ function normalizeFirebaseOrder(docSnap) {
     };
 }
 
-// ─── Estado del pago (V2, solo informativo) ───────────────────────────────────
+// ─── Estado del pago (solo informativo) ───────────────────────────────────
 
 const cop = (n) => `$${Math.round(Number(n) || 0).toLocaleString('es-CO')}`;
 const payDrafts = new Map();   // lo que escriben en "Paga con" mientras llega otro pedido
@@ -410,6 +410,7 @@ function renderOrders(orders) {
     document.querySelectorAll('.ticket').forEach(t => t.remove());
 
     if (orders.length === 0) {
+        updateOrderAlarm(orders);
         noOrders.style.display = 'block';
         noOrders.textContent = 'No hay pedidos activos.';
         return;
@@ -424,6 +425,7 @@ function renderOrders(orders) {
     noOrders.style.display = 'none';
     sorted.forEach(order => ordersContainer.appendChild(buildTicket(order)));
     checkUrgentOrders();
+    updateOrderAlarm(orders);
 }
 
 function buildTicket(order) {
@@ -478,6 +480,7 @@ function buildTicket(order) {
             <span class="ticket-number">🧾 #${escapeHtml(order.orderNumber)}${order.source === 'whatsapp' ? ' <span class="source-tag">WhatsApp</span>' : ''}${order.pickup ? ' <span class="source-tag pickup-tag">🏪 Recoge</span>' : ''}${order.replacesOrder ? ` <span class="replaces-tag">🔁 Reemplaza al #${escapeHtml(order.replacesOrder)}</span>` : ''}</span>
             <span class="ticket-date">${date}</span>
         </div>
+        <span class="ready-chip" hidden></span>
         <div class="ticket-row">
             <span class="ticket-label">Cliente</span>
             <span class="ticket-value">${escapeHtml(order.customer)}</span>
